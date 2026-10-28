@@ -227,11 +227,6 @@ export function App() {
               subjects={subjects}
               deadlines={deadlines}
               onToggleTask={handleToggleTask}
-              onDeleteTask={handleDeleteTask}
-              onEditTask={(task) => {
-                setTaskToEdit(task);
-                setIsAddTaskModalOpen(true);
-              }}
               onNavigateToTasks={() => setCurrentView('tasks')}
               onNavigateToDeadlines={() => setCurrentView('calendar')}
             />

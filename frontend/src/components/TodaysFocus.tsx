@@ -6,8 +6,6 @@ interface TodaysFocusProps {
   tasks: Task[];
   subjects: Subject[];
   onToggleTask: (taskId: string) => void;
-  onDeleteTask: (taskId: string) => void;
-  onEditTask?: (task: Task) => void;
 }
 
 type FilterOption = 'all' | 'pending' | 'completed' | 'high';
@@ -16,8 +14,6 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
   tasks,
   subjects,
   onToggleTask,
-  onDeleteTask,
-  onEditTask,
 }) => {
   const [filter, setFilter] = useState<FilterOption>('all');
 
@@ -124,8 +120,6 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
               task={task}
               subject={subjectMap.get(task.subjectId)}
               onToggle={onToggleTask}
-              onDelete={onDeleteTask}
-              onEdit={onEditTask}
             />
           ))
         )}

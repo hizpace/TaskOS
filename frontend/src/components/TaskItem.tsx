@@ -93,38 +93,40 @@ export const TaskItem: React.FC<TaskItemProps> = ({
         </div>
       </div>
 
-      {/* Action buttons (Edit & Delete) */}
-      <div className="task-actions-group">
-        {onEdit && (
-          <button
-            type="button"
-            className="task-action-btn task-edit-btn"
-            onClick={() => onEdit(task)}
-            aria-label={`Edit task: ${task.title}`}
-            title="Edit task"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-            </svg>
-          </button>
-        )}
+      {/* Action buttons (Edit & Delete - only rendered if handlers provided) */}
+      {(onEdit || onDelete) && (
+        <div className="task-actions-group">
+          {onEdit && (
+            <button
+              type="button"
+              className="task-action-btn task-edit-btn"
+              onClick={() => onEdit(task)}
+              aria-label={`Edit task: ${task.title}`}
+              title="Edit task"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+              </svg>
+            </button>
+          )}
 
-        {onDelete && (
-          <button
-            type="button"
-            className="task-action-btn task-delete-btn"
-            onClick={() => onDelete(task.id)}
-            aria-label={`Delete task: ${task.title}`}
-            title="Delete task"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 6h18" />
-              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-            </svg>
-          </button>
-        )}
-      </div>
+          {onDelete && (
+            <button
+              type="button"
+              className="task-action-btn task-delete-btn"
+              onClick={() => onDelete(task.id)}
+              aria-label={`Delete task: ${task.title}`}
+              title="Delete task"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6h18" />
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

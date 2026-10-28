@@ -10,8 +10,6 @@ interface DashboardViewProps {
   subjects: Subject[];
   deadlines: Deadline[];
   onToggleTask: (taskId: string) => void;
-  onDeleteTask: (taskId: string) => void;
-  onEditTask?: (task: Task) => void;
   onNavigateToTasks: () => void;
   onNavigateToDeadlines: () => void;
 }
@@ -21,8 +19,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   subjects,
   deadlines,
   onToggleTask,
-  onDeleteTask,
-  onEditTask,
   onNavigateToTasks,
   onNavigateToDeadlines,
 }) => {
@@ -66,8 +62,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             tasks={tasks}
             subjects={subjects}
             onToggleTask={onToggleTask}
-            onDeleteTask={onDeleteTask}
-            onEditTask={onEditTask}
           />
         </div>
 
