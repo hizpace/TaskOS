@@ -9,19 +9,6 @@ interface AddTaskModalProps {
   taskToEdit?: Task | null;
 }
 
-const TYPE_PRESETS = [
-  'Task',
-  'Feature',
-  'Meeting',
-  'Milestone',
-  'Personal',
-  'Health',
-  'Finance',
-  'Errand',
-  'Research',
-  'Urgent',
-];
-
 export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   isOpen,
   onClose,
@@ -29,16 +16,11 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   onEditTask,
   taskToEdit,
 }) => {
-  const initialType = taskToEdit?.type || 'Task';
-  const isInitialCustom = Boolean(taskToEdit?.type && !TYPE_PRESETS.includes(taskToEdit.type));
-
   const [title, setTitle] = useState(taskToEdit?.title || '');
   const [priority, setPriority] = useState<Priority>(taskToEdit?.priority || 'medium');
   const [dueDate, setDueDate] = useState(taskToEdit?.dueDate || '');
   const [dueTime, setDueTime] = useState(taskToEdit?.dueTime || '');
-  const [type, setType] = useState(initialType);
-  const [isCustomType, setIsCustomType] = useState(isInitialCustom);
-  const [isToday, setIsToday] = useState(taskToEdit?.isToday ?? false);
+  const [isToday, setIsToday] = useState(taskToEdit ? taskToEdit.isToday : true);
   const [error, setError] = useState('');
 
   // Handle escape key
@@ -55,7 +37,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   // Keep isToday in sync when dueDate changes to today
   const handleDateChange = (newDate: string) => {
     setDueDate(newDate);
-    if (newDate === '2026-10-26') {
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (newDate === todayStr || newDate === '2026-10-26') {
       setIsToday(true);
     }
   };
@@ -69,18 +52,13 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
       return;
     }
 
-    if (!type.trim()) {
-      setError('Please specify a task type.');
-      return;
-    }
-
     const payload = {
       title: title.trim(),
       priority,
       dueDate: dueDate.trim(),
       dueTime: dueTime.trim(),
       isToday,
-      type: type.trim(),
+      type: taskToEdit?.type || 'task',
     };
 
     if (taskToEdit && onEditTask) {
@@ -164,50 +142,6 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
             />
           </div>
 
-          {/* Type Dropdown with Custom Option */}
-          <div className="form-group">
-            <label htmlFor="task-type-select" className="form-label">
-              Type <span className="required-star">*</span>
-            </label>
-            <select
-              id="task-type-select"
-              className="form-select"
-              value={isCustomType ? '__custom__' : type}
-              onChange={(e) => {
-                if (e.target.value === '__custom__') {
-                  setIsCustomType(true);
-                  setType('');
-                } else {
-                  setIsCustomType(false);
-                  setType(e.target.value);
-                }
-                if (error) setError('');
-              }}
-            >
-              {TYPE_PRESETS.map((preset) => (
-                <option key={preset} value={preset}>
-                  {preset}
-                </option>
-              ))}
-              <option value="__custom__">Custom (type your own)...</option>
-            </select>
-
-            {isCustomType && (
-              <input
-                type="text"
-                className="form-input"
-                style={{ marginTop: '8px' }}
-                placeholder="Enter task type"
-                value={type}
-                onChange={(e) => {
-                  setType(e.target.value);
-                  if (error) setError('');
-                }}
-                autoFocus
-                required
-              />
-            )}
-          </div>
 
           {/* Priority selector */}
           <div className="form-group">

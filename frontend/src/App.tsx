@@ -13,8 +13,8 @@ import './App.css';
 
 export function App() {
   const [currentView, setCurrentView] = useState<NavView>('dashboard');
-  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [subjects, setSubjects] = useState<Subject[]>(INITIAL_SUBJECTS);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>(INITIAL_DEADLINES);
   const [dailyReview, setDailyReview] = useState<DailyReview | null>(null);
   const [isBackendOnline, setIsBackendOnline] = useState<boolean>(false);
@@ -32,24 +32,33 @@ export function App() {
         setIsBackendOnline(isOnline);
 
         if (isOnline) {
-          const [fetchedTasks, fetchedSubjects, fetchedDeadlines, fetchedReview] = await Promise.all([
-            api.getTasks().catch(() => INITIAL_TASKS),
-            api.getSubjects().catch(() => INITIAL_SUBJECTS),
-            api.getDeadlines().catch(() => INITIAL_DEADLINES),
-            api.getDailyReview().catch(() => null),
-          ]);
+          try {
+            const [fetchedTasks, fetchedSubjects, fetchedDeadlines, fetchedReview] = await Promise.all([
+              api.getTasks().catch(() => [] as Task[]),
+              api.getSubjects().catch(() => [] as Subject[]),
+              api.getDeadlines().catch(() => [] as Deadline[]),
+              api.getDailyReview().catch(() => null),
+            ]);
 
-          if (ignore) return;
-          if (fetchedTasks && fetchedTasks.length > 0) setTasks(fetchedTasks);
-          if (fetchedSubjects && fetchedSubjects.length > 0) setSubjects(fetchedSubjects);
-          if (fetchedDeadlines && fetchedDeadlines.length > 0) setDeadlines(fetchedDeadlines);
-          if (fetchedReview) setDailyReview(fetchedReview);
+            if (ignore) return;
+            if (Array.isArray(fetchedTasks)) setTasks(fetchedTasks);
+            if (Array.isArray(fetchedSubjects)) setSubjects(fetchedSubjects);
+            if (Array.isArray(fetchedDeadlines)) setDeadlines(fetchedDeadlines);
+            if (fetchedReview) setDailyReview(fetchedReview);
+          } catch (err) {
+            console.error('Failed to load initial data from backend:', err);
+          }
+        } else {
+          setTasks(INITIAL_TASKS);
+          setSubjects(INITIAL_SUBJECTS);
         }
       })
       .catch((err) => {
         if (!ignore) {
           console.warn('Backend currently unreachable, using local mock data:', err);
           setIsBackendOnline(false);
+          setTasks(INITIAL_TASKS);
+          setSubjects(INITIAL_SUBJECTS);
         }
       });
 

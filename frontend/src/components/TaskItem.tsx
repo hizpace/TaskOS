@@ -85,9 +85,6 @@ export const TaskItem: React.FC<TaskItemProps> = ({
             </svg>
             {getDueLabel()}
           </span>
-
-          {/* Type Badge */}
-          <span className="task-type-badge">{task.type}</span>
         </div>
       </div>
 

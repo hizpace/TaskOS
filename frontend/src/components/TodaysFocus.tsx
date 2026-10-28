@@ -7,26 +7,30 @@ interface TodaysFocusProps {
   onToggleTask: (taskId: string) => void;
 }
 
-type FilterOption = 'all' | 'pending' | 'completed' | 'high';
+type FilterOption = 'today' | 'all-active' | 'completed' | 'high';
 
 export const TodaysFocus: React.FC<TodaysFocusProps> = ({
   tasks,
   onToggleTask,
 }) => {
-  const [filter, setFilter] = useState<FilterOption>('all');
+  const [filter, setFilter] = useState<FilterOption>('today');
 
   // Filter tasks that belong to today
   const todaysTasks = tasks.filter((t) => t.isToday);
-  const completedCount = todaysTasks.filter((t) => t.completed).length;
-  const totalCount = todaysTasks.length;
+  const allActiveTasks = tasks.filter((t) => !t.completed);
+  const completedTasks = tasks.filter((t) => t.completed);
+  const highPriorityTasks = tasks.filter((t) => t.priority === 'high' && !t.completed);
 
   // Apply sub-filters
-  const filteredTasks = todaysTasks.filter((task) => {
-    if (filter === 'pending') return !task.completed;
+  const filteredTasks = tasks.filter((task) => {
+    if (filter === 'today') return task.isToday;
+    if (filter === 'all-active') return !task.completed;
     if (filter === 'completed') return task.completed;
-    if (filter === 'high') return task.priority === ('high' as Priority);
+    if (filter === 'high') return task.priority === ('high' as Priority) && !task.completed;
     return true;
   });
+
+  const completedTodayCount = todaysTasks.filter((t) => t.completed).length;
 
   return (
     <section className="todays-focus-card" aria-labelledby="todays-focus-heading">
@@ -42,40 +46,31 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
           <div>
             <h2 id="todays-focus-heading" className="section-heading">Today&apos;s Focus</h2>
             <p className="section-subtext">
-              {completedCount} of {totalCount} completed • {totalCount - completedCount} remaining
+              {completedTodayCount} of {todaysTasks.length} today finished • {allActiveTasks.length} total pending
             </p>
           </div>
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="filter-tab-bar" role="tablist" aria-label="Filter today's tasks">
+      <div className="filter-tab-bar" role="tablist" aria-label="Filter tasks">
         <button
           type="button"
           role="tab"
-          aria-selected={filter === 'all'}
-          className={`filter-tab ${filter === 'all' ? 'filter-tab--active' : ''}`}
-          onClick={() => setFilter('all')}
+          aria-selected={filter === 'today'}
+          className={`filter-tab ${filter === 'today' ? 'filter-tab--active' : ''}`}
+          onClick={() => setFilter('today')}
         >
-          All ({todaysTasks.length})
+          Today ({todaysTasks.length})
         </button>
         <button
           type="button"
           role="tab"
-          aria-selected={filter === 'pending'}
-          className={`filter-tab ${filter === 'pending' ? 'filter-tab--active' : ''}`}
-          onClick={() => setFilter('pending')}
+          aria-selected={filter === 'all-active'}
+          className={`filter-tab ${filter === 'all-active' ? 'filter-tab--active' : ''}`}
+          onClick={() => setFilter('all-active')}
         >
-          Pending ({todaysTasks.filter((t) => !t.completed).length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'completed'}
-          className={`filter-tab ${filter === 'completed' ? 'filter-tab--active' : ''}`}
-          onClick={() => setFilter('completed')}
-        >
-          Completed ({completedCount})
+          All Active ({allActiveTasks.length})
         </button>
         <button
           type="button"
@@ -84,7 +79,16 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
           className={`filter-tab ${filter === 'high' ? 'filter-tab--active' : ''}`}
           onClick={() => setFilter('high')}
         >
-          High Priority ({todaysTasks.filter((t) => t.priority === 'high').length})
+          High Priority ({highPriorityTasks.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filter === 'completed'}
+          className={`filter-tab ${filter === 'completed' ? 'filter-tab--active' : ''}`}
+          onClick={() => setFilter('completed')}
+        >
+          Completed ({completedTasks.length})
         </button>
       </div>
 
@@ -99,15 +103,29 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
               </svg>
             </div>
             <p className="empty-state-title">
-              {filter === 'completed'
-                ? 'No tasks completed yet today.'
-                : filter === 'pending'
-                ? 'All today’s tasks are completed!'
-                : 'No tasks match this filter.'}
+              {filter === 'today'
+                ? 'No tasks scheduled for today.'
+                : filter === 'all-active'
+                ? 'No active tasks. You’re all caught up!'
+                : filter === 'completed'
+                ? 'No completed tasks yet.'
+                : 'No high-priority tasks pending.'}
             </p>
             <p className="empty-state-subtitle">
-              {filter === 'pending' ? 'Great progress! Review your upcoming deadlines.' : 'Visit "My Tasks" to schedule a new task.'}
+              {filter === 'today' && allActiveTasks.length > 0
+                ? `You have ${allActiveTasks.length} active task(s) in your list.`
+                : 'Add a new task or review your list.'}
             </p>
+            {filter === 'today' && allActiveTasks.length > 0 && (
+              <button
+                type="button"
+                className="btn btn--outline"
+                style={{ marginTop: '12px', fontSize: '13px', padding: '6px 14px' }}
+                onClick={() => setFilter('all-active')}
+              >
+                View All Active Tasks ({allActiveTasks.length})
+              </button>
+            )}
           </div>
         ) : (
           filteredTasks.map((task) => (

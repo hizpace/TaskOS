@@ -29,7 +29,7 @@ export interface Task {
   dueDate?: string;
   isToday: boolean;
   completed: boolean;
-  type: string;
+  type?: string;
   estimatedMinutes?: number;
 }
 

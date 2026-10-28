@@ -111,11 +111,9 @@ class TaskBase(BaseModel):
         default=False,
         description="Scheduled for today",
     )
-    type: str = Field(
-        default="assignment",
-        min_length=1,
-        max_length=100,
-        description="Type of coursework (e.g. assignment, reading, lab, quiz, project, exam, presentation)",
+    type: Optional[str] = Field(
+        default="task",
+        description="Type or category of task",
     )
     estimatedMinutes: Optional[int] = Field(
         default=None,
@@ -268,9 +266,9 @@ def update_task(task_id: str, update_input: TaskUpdate):
     """Update task completion or other attributes."""
     updates = update_input.model_dump(exclude_unset=True)
     if "priority" in updates and updates["priority"] is not None:
-        updates["priority"] = updates["priority"].value
+        updates["priority"] = updates["priority"].value if hasattr(updates["priority"], "value") else str(updates["priority"])
     if "type" in updates and updates["type"] is not None:
-        updates["type"] = updates["type"].value
+        updates["type"] = updates["type"].value if hasattr(updates["type"], "value") else str(updates["type"])
 
     updated = database.update_task_fields(task_id, updates)
     if not updated:
