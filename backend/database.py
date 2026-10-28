@@ -226,8 +226,8 @@ def insert_task(task_data: Dict[str, Any]) -> Dict[str, Any]:
         task_data["title"],
         task_data["subjectId"],
         task_data["priority"],
-        task_data.get("dueTime", "11:59 PM"),
-        task_data["dueDate"],
+        task_data.get("dueTime") or "",
+        task_data.get("dueDate") or "",
         1 if task_data.get("isToday", False) else 0,
         1 if task_data.get("completed", False) else 0,
         task_data.get("type", "assignment"),
@@ -450,7 +450,7 @@ def get_summary_stats() -> Dict[str, Any]:
 
     # Overdue tasks (due before today and not completed)
     today_str = "2026-10-26"
-    cursor.execute("SELECT COUNT(*) FROM tasks WHERE completed = 0 AND dueDate < ?;", (today_str,))
+    cursor.execute("SELECT COUNT(*) FROM tasks WHERE completed = 0 AND dueDate != '' AND dueDate IS NOT NULL AND dueDate < ?;", (today_str,))
     overdue_count = cursor.fetchone()[0]
 
     # Upcoming deadlines

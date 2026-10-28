@@ -30,7 +30,7 @@ export const SummaryRow: React.FC<SummaryRowProps> = ({
   // Overdue tasks
   // For demo realism: check if due date < today and not completed
   const todayStr = '2026-10-26';
-  const overdueTasks = tasks.filter((t) => !t.completed && t.dueDate < todayStr).length;
+  const overdueTasks = tasks.filter((t) => !t.completed && t.dueDate && t.dueDate.trim() !== '' && t.dueDate < todayStr).length;
 
   return (
     <section className="summary-row" aria-label="Semester overview metrics">

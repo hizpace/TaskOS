@@ -18,8 +18,8 @@ export interface Task {
   title: string;
   subjectId: string;
   priority: Priority;
-  dueTime: string; // e.g., '5:00 PM'
-  dueDate: string; // e.g., '2026-10-26'
+  dueTime?: string;
+  dueDate?: string;
   isToday: boolean;
   completed: boolean;
   type: string;

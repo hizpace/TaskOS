@@ -98,13 +98,13 @@ class TaskBase(BaseModel):
         default=PriorityEnum.medium,
         description="Task urgency",
     )
-    dueDate: str = Field(
-        ...,
+    dueDate: Optional[str] = Field(
+        default="",
         description="Due date (YYYY-MM-DD)",
         examples=["2026-10-26"],
     )
-    dueTime: str = Field(
-        default="11:59 PM",
+    dueTime: Optional[str] = Field(
+        default="",
         description="Due time string",
         examples=["5:00 PM"],
     )

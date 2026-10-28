@@ -11,7 +11,18 @@ interface AddTaskModalProps {
   subjects: Subject[];
 }
 
-const TYPE_PRESETS = ['Assignment', 'Lab Work', 'Quiz', 'Project', 'Reading', 'Exam Prep'];
+const TYPE_PRESETS = [
+  'Assignment',
+  'Lab Work',
+  'Quiz',
+  'Project',
+  'Reading',
+  'Exam Prep',
+  'Problem Set',
+  'Essay / Paper',
+  'Presentation',
+  'Revision',
+];
 
 export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   isOpen,
@@ -22,15 +33,19 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   onAddSubject,
   subjects,
 }) => {
+  const initialType = taskToEdit?.type || 'Assignment';
+  const isInitialCustom = Boolean(taskToEdit?.type && !TYPE_PRESETS.includes(taskToEdit.type));
+
   const [title, setTitle] = useState(taskToEdit?.title || '');
   const [subjectId, setSubjectId] = useState(taskToEdit?.subjectId || subjects[0]?.id || '');
   const [isCustomSubject, setIsCustomSubject] = useState(false);
   const [customSubjectName, setCustomSubjectName] = useState('');
   const [priority, setPriority] = useState<Priority>(taskToEdit?.priority || 'medium');
-  const [dueDate, setDueDate] = useState(taskToEdit?.dueDate || '2026-10-26');
-  const [dueTime, setDueTime] = useState(taskToEdit?.dueTime || '5:00 PM');
-  const [type, setType] = useState(taskToEdit?.type || 'Assignment');
-  const [isToday, setIsToday] = useState(taskToEdit?.isToday ?? true);
+  const [dueDate, setDueDate] = useState(taskToEdit?.dueDate || '');
+  const [dueTime, setDueTime] = useState(taskToEdit?.dueTime || '');
+  const [type, setType] = useState(initialType);
+  const [isCustomType, setIsCustomType] = useState(isInitialCustom);
+  const [isToday, setIsToday] = useState(taskToEdit?.isToday ?? false);
   const [error, setError] = useState('');
 
   // Handle escape key
@@ -44,10 +59,12 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Keep isToday in sync when dueDate changes
+  // Keep isToday in sync when dueDate changes to today
   const handleDateChange = (newDate: string) => {
     setDueDate(newDate);
-    setIsToday(newDate === '2026-10-26');
+    if (newDate === '2026-10-26') {
+      setIsToday(true);
+    }
   };
 
   if (!isOpen) return null;
@@ -60,7 +77,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     }
 
     if (!type.trim()) {
-      setError('Please provide a task type (e.g. Assignment, Quiz, Project).');
+      setError('Please specify a task type.');
       return;
     }
 
@@ -103,27 +120,23 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
       finalSubjectId = subjects[0].id;
     }
 
+    const payload = {
+      title: title.trim(),
+      subjectId: finalSubjectId || 'cs301',
+      priority,
+      dueDate: dueDate.trim(),
+      dueTime: dueTime.trim(),
+      isToday,
+      type: type.trim(),
+    };
+
     if (taskToEdit && onEditTask) {
       onEditTask({
         ...taskToEdit,
-        title: title.trim(),
-        subjectId: finalSubjectId || taskToEdit.subjectId,
-        priority,
-        dueDate,
-        dueTime,
-        isToday,
-        type: type.trim(),
+        ...payload,
       });
     } else {
-      onAddTask({
-        title: title.trim(),
-        subjectId: finalSubjectId || 'cs301',
-        priority,
-        dueDate,
-        dueTime,
-        isToday,
-        type: type.trim(),
-      });
+      onAddTask(payload);
     }
 
     // Reset form
@@ -189,7 +202,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               id="task-title-input"
               type="text"
               className="form-input"
-              placeholder="e.g. Complete Problem Set 3, Prepare presentation slides..."
+              placeholder="Task title"
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
@@ -213,7 +226,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: 'var(--violet-light)',
+                    color: 'var(--text-secondary)',
                     fontSize: '11px',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -221,7 +234,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                   }}
                   onClick={() => setIsCustomSubject(!isCustomSubject)}
                 >
-                  {isCustomSubject ? '← Pick Enrolled' : '+ Type Custom'}
+                  {isCustomSubject ? '← Select Subject' : '+ Custom Subject'}
                 </button>
               </div>
 
@@ -249,7 +262,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 <input
                   type="text"
                   className="form-input"
-                  placeholder="e.g. CS 101, BIO 240, LAW 310"
+                  placeholder="Subject or course code"
                   value={customSubjectName}
                   onChange={(e) => {
                     setCustomSubjectName(e.target.value);
@@ -260,62 +273,49 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               )}
             </div>
 
-            {/* Type Input with Suggestions */}
+            {/* Type Dropdown with Custom Typing */}
             <div className="form-group">
-              <label htmlFor="task-type-input" className="form-label">
+              <label htmlFor="task-type-select" className="form-label">
                 Type <span className="required-star">*</span>
               </label>
-              <input
-                id="task-type-input"
-                type="text"
-                className="form-input"
-                placeholder="e.g. Assignment, Quiz, Lab"
-                list="task-type-suggestions"
-                value={type}
+              <select
+                id="task-type-select"
+                className="form-select"
+                value={isCustomType ? '__custom__' : type}
                 onChange={(e) => {
-                  setType(e.target.value);
+                  if (e.target.value === '__custom__') {
+                    setIsCustomType(true);
+                    setType('');
+                  } else {
+                    setIsCustomType(false);
+                    setType(e.target.value);
+                  }
                   if (error) setError('');
                 }}
-                required
-              />
-              <datalist id="task-type-suggestions">
-                <option value="Assignment" />
-                <option value="Lab Work" />
-                <option value="Quiz / Test" />
-                <option value="Course Project" />
-                <option value="Exam Prep" />
-                <option value="Reading" />
-                <option value="Problem Set" />
-                <option value="Essay / Paper" />
-                <option value="Presentation" />
-                <option value="Revision" />
-              </datalist>
+              >
+                {TYPE_PRESETS.map((preset) => (
+                  <option key={preset} value={preset}>
+                    {preset}
+                  </option>
+                ))}
+                <option value="__custom__">Custom (type your own)...</option>
+              </select>
 
-              {/* Quick Type Chips */}
-              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '4px' }}>
-                {TYPE_PRESETS.map((preset) => {
-                  const active = type.toLowerCase() === preset.toLowerCase();
-                  return (
-                    <button
-                      key={preset}
-                      type="button"
-                      style={{
-                        background: active ? 'var(--violet-soft)' : 'var(--bg-surface-elevated)',
-                        color: active ? 'var(--violet-light)' : 'var(--text-tertiary)',
-                        border: '1px solid ' + (active ? 'var(--violet-border)' : 'transparent'),
-                        borderRadius: '9999px',
-                        padding: '2px 8px',
-                        fontSize: '11px',
-                        cursor: 'pointer',
-                        lineHeight: 1.2,
-                      }}
-                      onClick={() => setType(preset)}
-                    >
-                      {preset}
-                    </button>
-                  );
-                })}
-              </div>
+              {isCustomType && (
+                <input
+                  type="text"
+                  className="form-input"
+                  style={{ marginTop: '8px' }}
+                  placeholder="Enter task type"
+                  value={type}
+                  onChange={(e) => {
+                    setType(e.target.value);
+                    if (error) setError('');
+                  }}
+                  autoFocus
+                  required
+                />
+              )}
             </div>
           </div>
 
@@ -331,8 +331,9 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    className={`priority-select-btn priority-select-btn--${p} ${isSelected ? 'priority-select-btn--active' : ''
-                      }`}
+                    className={`priority-select-btn priority-select-btn--${p} ${
+                      isSelected ? 'priority-select-btn--active' : ''
+                    }`}
                     onClick={() => setPriority(p)}
                   >
                     <span className="priority-select-dot" aria-hidden="true" />
@@ -346,7 +347,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
           {/* Date & Time Grid */}
           <div className="form-grid-2">
             <div className="form-group">
-              <label htmlFor="task-date-input" className="form-label">Due Date</label>
+              <label htmlFor="task-date-input" className="form-label">Due Date (optional)</label>
               <input
                 id="task-date-input"
                 type="date"
@@ -357,12 +358,12 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
             </div>
 
             <div className="form-group">
-              <label htmlFor="task-time-input" className="form-label">Due Time</label>
+              <label htmlFor="task-time-input" className="form-label">Due Time (optional)</label>
               <input
                 id="task-time-input"
                 type="text"
                 className="form-input"
-                placeholder="e.g. 5:00 PM or 11:59 PM"
+                placeholder="Due time"
                 value={dueTime}
                 onChange={(e) => setDueTime(e.target.value)}
               />

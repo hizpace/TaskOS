@@ -27,6 +27,25 @@ export const TaskItem: React.FC<TaskItemProps> = ({
     }
   };
 
+  const getDueLabel = () => {
+    const hasDate = Boolean(task.dueDate && task.dueDate.trim());
+    const hasTime = Boolean(task.dueTime && task.dueTime.trim());
+
+    if (task.isToday) {
+      return hasTime ? `Today, ${task.dueTime}` : 'Today';
+    }
+    if (hasDate && hasTime) {
+      return `${task.dueDate} • ${task.dueTime}`;
+    }
+    if (hasDate) {
+      return task.dueDate;
+    }
+    if (hasTime) {
+      return task.dueTime;
+    }
+    return 'No deadline';
+  };
+
   return (
     <div className={`task-item ${task.completed ? 'task-item--completed' : ''}`}>
       {/* Checkbox */}
@@ -85,7 +104,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
-            {task.isToday ? `Today, ${task.dueTime}` : `${task.dueDate} • ${task.dueTime}`}
+            {getDueLabel()}
           </span>
 
           {/* Type Badge */}
