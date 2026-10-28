@@ -7,7 +7,7 @@ import { WeeklyProgressCard } from '../WeeklyProgressCard';
 
 interface DashboardViewProps {
   tasks: Task[];
-  subjects: Subject[];
+  subjects?: Subject[];
   deadlines: Deadline[];
   onToggleTask: (taskId: string) => void;
   onNavigateToTasks: () => void;
@@ -16,7 +16,7 @@ interface DashboardViewProps {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   tasks,
-  subjects,
+  subjects = [],
   deadlines,
   onToggleTask,
   onNavigateToTasks,
@@ -30,11 +30,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <section className="dashboard-greeting-hero" aria-labelledby="dashboard-greeting-heading">
         <div className="greeting-content">
           <div className="greeting-subtag">
-            <span className="greeting-subtag-pill">Academic Workspace</span>
-            <span className="greeting-subtag-time">Semester Overview</span>
+            <span className="greeting-subtag-pill">Personal &amp; Work</span>
+            <span className="greeting-subtag-time">Daily Overview</span>
           </div>
           <h1 id="dashboard-greeting-heading" className="dashboard-greeting-title">
-            Your semester, under control.
+            Your day, under control.
           </h1>
           <p className="dashboard-greeting-desc">
             Welcome back. You have{' '}
@@ -60,7 +60,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* 4. Today's Focus */}
           <TodaysFocus
             tasks={tasks}
-            subjects={subjects}
             onToggleTask={onToggleTask}
           />
         </div>

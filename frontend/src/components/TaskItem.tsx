@@ -1,9 +1,8 @@
 import type React from 'react';
-import type { Task, Subject } from '../types';
+import type { Task } from '../types';
 
 interface TaskItemProps {
   task: Task;
-  subject?: Subject;
   onToggle: (taskId: string) => void;
   onDelete?: (taskId: string) => void;
   onEdit?: (task: Task) => void;
@@ -11,7 +10,6 @@ interface TaskItemProps {
 
 export const TaskItem: React.FC<TaskItemProps> = ({
   task,
-  subject,
   onToggle,
   onDelete,
   onEdit,
@@ -73,25 +71,6 @@ export const TaskItem: React.FC<TaskItemProps> = ({
 
         {/* Task Metadata Row */}
         <div className="task-meta-row">
-          {/* Subject Badge */}
-          {subject && (
-            <span
-              className="subject-badge"
-              style={{
-                borderColor: `${subject.color}40`,
-                backgroundColor: `${subject.color}18`,
-                color: subject.color,
-              }}
-            >
-              <span
-                className="subject-dot"
-                style={{ backgroundColor: subject.color }}
-                aria-hidden="true"
-              />
-              {subject.code}
-            </span>
-          )}
-
           {/* Priority Indicator */}
           <span className={`priority-badge priority-badge--${task.priority}`}>
             <span className="priority-dot" aria-hidden="true" />

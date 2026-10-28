@@ -1,7 +1,7 @@
 @echo off
-title SemOS Full-Stack Launcher
+title TaskOS Full-Stack Launcher
 echo ==========================================
-echo    Starting SemOS Full-Stack Platform
+echo    Starting TaskOS Full-Stack Platform
 echo ==========================================
 
 :: 1. Start FastAPI backend in a separate terminal window

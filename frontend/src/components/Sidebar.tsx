@@ -42,17 +42,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ),
     },
     {
-      id: 'subjects',
-      label: 'Subjects',
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-0.5-0.5" />
-          <path d="M6 6h10" />
-          <path d="M6 10h10" />
-        </svg>
-      ),
-    },
-    {
       id: 'calendar',
       label: 'Calendar',
       icon: (
@@ -110,29 +99,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <rect width="32" height="32" rx="8" fill="#18181b" stroke="#27272a" />
               <path
-                d="M16 6L26 12L16 18L6 12L16 6Z"
-                fill="#ffffff"
+                d="M10 16.5L14 20.5L22 11.5"
                 stroke="#ffffff"
-                strokeWidth="1.5"
+                strokeWidth="2.5"
+                strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <path
-                d="M9 13.8V20C9 22.2 12.1 24 16 24C19.9 24 23 22.2 23 20V13.8"
-                stroke="#a1a1aa"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M26 13V19"
-                stroke="#ffffff"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <circle cx="26" cy="20.5" r="1.5" fill="#ffffff" />
             </svg>
             <div className="brand-text">
-              <span className="brand-title">SemOS</span>
-              <span className="brand-badge">Fall &apos;26</span>
+              <span className="brand-title">TaskOS</span>
+              <span className="brand-badge">v2.0</span>
             </div>
           </div>
 
@@ -176,23 +152,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
         </nav>
 
-        {/* Quick Semester Info Card */}
+        {/* Quick Productivity Info Card */}
         <div className="sidebar-quick-card">
           <div className="quick-card-header">
-            <span className="quick-card-tag">Semester 5</span>
-            <span className="quick-card-week">Week 8 of 16</span>
+            <span className="quick-card-tag">Daily Focus</span>
+            <span className="quick-card-week">Week 43</span>
           </div>
           <div className="quick-card-progress-bar">
             <div
               className="quick-card-progress-fill"
-              style={{ width: '50%' }}
+              style={{ width: '65%' }}
               role="progressbar"
-              aria-valuenow={50}
+              aria-valuenow={65}
               aria-valuemin={0}
               aria-valuemax={100}
             />
           </div>
-          <p className="quick-card-note">Midterms in 4 days. Keep focus.</p>
+          <p className="quick-card-note">Maintain steady momentum on top priorities.</p>
         </div>
       </aside>
     </>

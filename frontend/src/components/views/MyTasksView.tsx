@@ -1,12 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import type { Task, Subject } from '../../types';
+import type { Task } from '../../types';
 import { TaskItem } from '../TaskItem';
 
 type StatusFilter = 'all' | 'pending' | 'completed' | 'today';
 
 interface MyTasksViewProps {
   tasks: Task[];
-  subjects: Subject[];
   onToggleTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
   onEditTask?: (task: Task) => void;
@@ -15,27 +14,19 @@ interface MyTasksViewProps {
 
 export const MyTasksView: React.FC<MyTasksViewProps> = ({
   tasks,
-  subjects,
   onToggleTask,
   onDeleteTask,
   onEditTask,
   onOpenAddTask,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('all');
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
-
-  const subjectMap = useMemo(() => new Map(subjects.map((s) => [s.id, s])), [subjects]);
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
       // Search filter
       if (searchQuery.trim() && !task.title.toLowerCase().includes(searchQuery.toLowerCase())) {
-        return false;
-      }
-      // Subject filter
-      if (selectedSubject !== 'all' && task.subjectId !== selectedSubject) {
         return false;
       }
       // Status filter
@@ -48,7 +39,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
       }
       return true;
     });
-  }, [tasks, searchQuery, selectedSubject, selectedStatus, selectedPriority]);
+  }, [tasks, searchQuery, selectedStatus, selectedPriority]);
 
   const pendingCount = tasks.filter((t) => !t.completed).length;
   const completedCount = tasks.filter((t) => t.completed).length;
@@ -58,9 +49,9 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
       {/* Header */}
       <div className="view-header">
         <div>
-          <h1 className="view-title">My Semester Tasks</h1>
+          <h1 className="view-title">All Tasks</h1>
           <p className="view-subtitle">
-            {pendingCount} tasks remaining • {completedCount} completed across all enrolled courses
+            {pendingCount} remaining • {completedCount} completed
           </p>
         </div>
 
@@ -87,7 +78,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
           <input
             type="text"
             className="search-input"
-            placeholder="Search tasks by keyword..."
+            placeholder="Search tasks..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -104,21 +95,6 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
         </div>
 
         <div className="filter-selects-row">
-          {/* Subject Filter */}
-          <select
-            className="filter-select"
-            value={selectedSubject}
-            onChange={(e) => setSelectedSubject(e.target.value)}
-            aria-label="Filter by subject"
-          >
-            <option value="all">All Subjects</option>
-            {subjects.map((sub) => (
-              <option key={sub.id} value={sub.id}>
-                {sub.code} — {sub.name}
-              </option>
-            ))}
-          </select>
-
           {/* Status Filter */}
           <select
             className="filter-select"
@@ -129,7 +105,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             <option value="all">All Statuses</option>
             <option value="pending">Pending Only</option>
             <option value="completed">Completed Only</option>
-            <option value="today">Today&apos;s Due Only</option>
+            <option value="today">Today&apos;s Focus Only</option>
           </select>
 
           {/* Priority Filter */}
@@ -147,7 +123,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
         </div>
       </div>
 
-      {/* Tasks List */}
+      {/* Clean Tasks List */}
       <div className="tasks-full-list">
         {filteredTasks.length === 0 ? (
           <div className="tasks-empty-state">
@@ -161,7 +137,6 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             <TaskItem
               key={task.id}
               task={task}
-              subject={subjectMap.get(task.subjectId)}
               onToggle={onToggleTask}
               onDelete={onDeleteTask}
               onEdit={onEditTask}

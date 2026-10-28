@@ -52,7 +52,7 @@ export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
         <div>
           <h1 className="view-title">Daily Review &amp; Reflection</h1>
           <p className="view-subtitle">
-            Monday, Oct 26 • Close your study loops and set up tomorrow for success
+            Monday, Oct 26 • Close your work and personal loops to set up tomorrow for success
           </p>
         </div>
 
@@ -75,7 +75,7 @@ export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
               <p className="review-empty-text">No tasks marked as complete today yet.</p>
             ) : (
               completedToday.map((task) => {
-                const sub = subjectMap.get(task.subjectId);
+                const sub = task.subjectId ? subjectMap.get(task.subjectId) : undefined;
                 return (
                   <div key={task.id} className="review-task-row">
                     <button
@@ -108,7 +108,7 @@ export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
               <p className="review-empty-text">🎉 Nothing left pending for today!</p>
             ) : (
               pendingToday.map((task) => {
-                const sub = subjectMap.get(task.subjectId);
+                const sub = task.subjectId ? subjectMap.get(task.subjectId) : undefined;
                 return (
                   <div key={task.id} className="review-task-row review-task-row--pending">
                     <button

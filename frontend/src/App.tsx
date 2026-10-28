@@ -7,7 +7,6 @@ import { Header } from './components/Header';
 import { AddTaskModal } from './components/AddTaskModal';
 import { DashboardView } from './components/views/DashboardView';
 import { MyTasksView } from './components/views/MyTasksView';
-import { SubjectsView } from './components/views/SubjectsView';
 import { CalendarView } from './components/views/CalendarView';
 import { DailyReviewView } from './components/views/DailyReviewView';
 import './App.css';
@@ -132,55 +131,6 @@ export function App() {
     }
   };
 
-  // Add new subject with backend persistence
-  const handleAddSubject = async (newSubject: Subject) => {
-    // Optimistic UI update
-    setSubjects((prev) => {
-      if (prev.some((s) => s.id === newSubject.id)) return prev;
-      return [...prev, newSubject];
-    });
-
-    if (isBackendOnline) {
-      try {
-        await api.createSubject(newSubject);
-      } catch (err) {
-        console.error('Failed to create subject on backend:', err);
-      }
-    }
-  };
-
-  // Edit existing subject with backend persistence
-  const handleEditSubject = async (updatedSubject: Subject) => {
-    // Optimistic UI update
-    setSubjects((prev) =>
-      prev.map((s) => (s.id === updatedSubject.id ? updatedSubject : s))
-    );
-
-    if (isBackendOnline) {
-      try {
-        await api.updateSubject(updatedSubject.id, updatedSubject);
-      } catch (err) {
-        console.error('Failed to update subject on backend:', err);
-      }
-    }
-  };
-
-  // Delete subject with backend persistence
-  const handleDeleteSubject = async (subjectId: string) => {
-    // Optimistic UI update: cascade remove subject and associated tasks
-    setSubjects((prev) => prev.filter((s) => s.id !== subjectId));
-    setTasks((prev) => prev.filter((t) => t.subjectId !== subjectId));
-    setDeadlines((prev) => prev.filter((d) => d.subjectId !== subjectId));
-
-    if (isBackendOnline) {
-      try {
-        await api.deleteSubject(subjectId);
-      } catch (err) {
-        console.error('Failed to delete subject from backend:', err);
-      }
-    }
-  };
-
   // Save daily reflection journal to backend
   const handleSaveDailyReview = async (reflectionText: string) => {
     if (isBackendOnline) {
@@ -235,7 +185,6 @@ export function App() {
           {currentView === 'tasks' && (
             <MyTasksView
               tasks={tasks}
-              subjects={subjects}
               onToggleTask={handleToggleTask}
               onDeleteTask={handleDeleteTask}
               onEditTask={(task) => {
@@ -246,16 +195,6 @@ export function App() {
                 setTaskToEdit(null);
                 setIsAddTaskModalOpen(true);
               }}
-            />
-          )}
-
-          {currentView === 'subjects' && (
-            <SubjectsView
-              subjects={subjects}
-              tasks={tasks}
-              onAddSubject={handleAddSubject}
-              onEditSubject={handleEditSubject}
-              onDeleteSubject={handleDeleteSubject}
             />
           )}
 
@@ -291,8 +230,6 @@ export function App() {
         onAddTask={handleAddTask}
         onEditTask={handleEditTask}
         taskToEdit={taskToEdit}
-        onAddSubject={handleAddSubject}
-        subjects={subjects}
       />
     </div>
   );

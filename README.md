@@ -1,6 +1,6 @@
-# SemOS — Student Productivity Platform
+# TaskOS — Personal & Work Task Manager
 
-**SemOS** (Semester Operating System) is a complete, full-stack student productivity platform designed to manage semester tasks, assignments, deadlines, enrolled courses, and daily study reflections with a clean, high-focus minimalistic black-and-white aesthetic.
+**TaskOS** is a distraction-free, minimalist personal and work task manager designed for fast capture, high-focus daily task execution, weekly scheduling, and evening reflections.
 
 ---
 
@@ -8,24 +8,24 @@
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
-│                      SemOS Frontend                         │
+│                      TaskOS Frontend                        │
 │   React 19 • TypeScript • Vite • CSS (Minimalistic B&W)     │
-│   (Dashboard, My Tasks, Subjects, Calendar, Daily Review)   │
+│       (Dashboard, All Tasks, Calendar, Daily Review)        │
 └──────────────────────────────┬──────────────────────────────┘
                                │
                HTTP / REST API │ (JSON, CORS http://localhost:5173)
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                      SemOS Backend                          │
+│                      TaskOS Backend                         │
 │          Python FastAPI • Uvicorn • Pydantic v2             │
-│   Endpoints: /api/tasks, /api/subjects, /api/deadlines...   │
+│   Endpoints: /api/tasks, /api/deadlines, /api/review...     │
 └──────────────────────────────┬──────────────────────────────┘
                                │
                  SQLite Engine │ (Automatic Schema & Seeding)
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                       sem_os.db                             │
-│       Tables: tasks, subjects, deadlines, daily_reviews     │
+│         Tables: tasks, deadlines, daily_reviews             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -33,24 +33,21 @@
 
 ## ✨ Features
 
-- **Minimalistic Black-and-White Aesthetics**: Deep dark canvas (`#09090b`), clean matte surfaces (`#101012`), crisp typography (*Plus Jakarta Sans*), high-contrast stark white accents (`#ffffff`), and subtle zinc borders for zero-distraction focus.
-- **Full Task Lifecycle Management**:
-  - Create, view, edit, and delete study tasks with instant UI updates and backend synchronization.
-  - Multi-criteria filtering (*All*, *Pending*, *Completed*, *High Priority*), subject tags, and real-time search.
-  - Dedicated edit modal to update task title, subject, priority, due date, estimated minutes, and focus status.
-- **Course & Subject Management**:
-  - Enrolled courses with instructors, lecture rooms, credits, and syllabus progress tracking.
-  - Add, edit, and delete courses with customizable monochrome color badges and confirmation safeguards.
+- **Minimalistic Black-and-White Aesthetics**: Deep dark canvas (`#09090b`), clean matte surfaces (`#101012`), crisp typography (*Plus Jakarta Sans*), stark white accents (`#ffffff`), and subtle zinc borders.
+- **Fast, Flat Task Management**:
+  - Zero-friction task capture: no mandatory projects, categories, or complex setups.
+  - Create, view, edit, and delete tasks with instant optimistic UI updates and backend synchronization.
+  - Multi-criteria filtering (*All*, *Pending*, *Completed*, *Today's Focus*, *Priority*) and real-time search.
+  - Clean modal with preset & custom type dropdown, optional deadlines, and priority levels.
 - **Interactive Dashboard**:
-  - Live greeting & counters showing today's remaining tasks and upcoming deadlines.
-  - 4 Dynamic Stat Cards (*Tasks Today*, *Upcoming Deadlines*, *Completed This Week*, *Overdue Tasks*).
-  - **Today's Focus**: Instant task completion toggles, quick edits, and deletion.
+  - Live greeting & counters showing today's remaining tasks and upcoming deliverables.
+  - 4 Dynamic Stat Cards (*Tasks Today*, *Upcoming Deliverables*, *Completed This Week*, *Overdue Tasks*).
+  - **Today's Focus**: Instant task completion toggles for your active daily list.
   - **Weekly Progress Card**: Visual progress bar, ratio indicator, and daily mini chart.
-  - **Upcoming Deadlines**: Assignments, projects, and exams with grade weights and days remaining.
-- **Calendar View**: Weekly lecture timetable and deadline alerts across Monday through Friday.
-- **Daily Review & Reflection**: Evening reflection journal with study notes saved directly to persistent storage, plus focus metrics and streaks.
+- **Calendar View**: Weekly deliverable alerts and scheduled blocks across Monday through Friday.
+- **Daily Review & Reflection**: Evening reflection journal with personal notes saved directly to persistent storage, plus focus metrics and streaks.
 - **Backend Connectivity**: Automatic live health check with header status badge (`🟢 API Connected` / `🟠 Offline Mode`).
-- **Persistent Storage**: SQLite database (`backend/sem_os.db`) automatically seeds on first launch and retains all tasks, course records, and reflections across restarts.
+- **Persistent Storage**: SQLite database (`backend/sem_os.db`) automatically seeds on first launch and retains all tasks and reflections across restarts.
 
 ---
 

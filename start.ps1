@@ -1,8 +1,8 @@
-# SemOS Full-Stack Launcher (PowerShell)
+# TaskOS Full-Stack Launcher (PowerShell)
 # Launches both the FastAPI backend and the Vite frontend
 
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "   Starting SemOS Full-Stack Platform   " -ForegroundColor Cyan
+Write-Host "   Starting TaskOS Full-Stack Platform   " -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition

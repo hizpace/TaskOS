@@ -77,7 +77,7 @@ export const UpcomingDeadlines: React.FC<UpcomingDeadlinesProps> = ({
 
       <div className="deadlines-list">
         {deadlines.map((deadline) => {
-          const subject = subjectMap.get(deadline.subjectId);
+          const subject = deadline.subjectId ? subjectMap.get(deadline.subjectId) : undefined;
           const isUrgent = deadline.daysRemaining <= 2;
           const isUpcoming = deadline.daysRemaining <= 5;
 

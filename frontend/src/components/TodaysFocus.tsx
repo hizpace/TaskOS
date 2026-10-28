@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import type { Task, Subject, Priority } from '../types';
+import type { Task, Priority } from '../types';
 import { TaskItem } from './TaskItem';
 
 interface TodaysFocusProps {
   tasks: Task[];
-  subjects: Subject[];
   onToggleTask: (taskId: string) => void;
 }
 
@@ -12,7 +11,6 @@ type FilterOption = 'all' | 'pending' | 'completed' | 'high';
 
 export const TodaysFocus: React.FC<TodaysFocusProps> = ({
   tasks,
-  subjects,
   onToggleTask,
 }) => {
   const [filter, setFilter] = useState<FilterOption>('all');
@@ -21,8 +19,6 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
   const todaysTasks = tasks.filter((t) => t.isToday);
   const completedCount = todaysTasks.filter((t) => t.completed).length;
   const totalCount = todaysTasks.length;
-
-  const subjectMap = new Map(subjects.map((s) => [s.id, s]));
 
   // Apply sub-filters
   const filteredTasks = todaysTasks.filter((task) => {
@@ -118,7 +114,6 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
             <TaskItem
               key={task.id}
               task={task}
-              subject={subjectMap.get(task.subjectId)}
               onToggle={onToggleTask}
             />
           ))

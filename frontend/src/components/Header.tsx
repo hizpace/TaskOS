@@ -28,10 +28,10 @@ export const Header: React.FC<HeaderProps> = ({
           </svg>
         </button>
 
-        {/* Semester Term Tag */}
+        {/* Workspace Tag */}
         <div className="semester-status-tag">
           <span className="live-status-dot" aria-hidden="true" />
-          <span className="semester-term-text">Fall 2026 • Week 8</span>
+          <span className="semester-term-text">Work &amp; Life • Focus</span>
           <span className="semester-date-text">Monday, Oct 26</span>
         </div>
       </div>

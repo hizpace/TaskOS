@@ -1,23 +1,30 @@
 export type Priority = 'high' | 'medium' | 'low';
 
+export type TaskStatus = 'todo' | 'in_progress' | 'completed';
+
 export type TaskType = string;
 
-export interface Subject {
+export interface Project {
   id: string;
   code: string;
   name: string;
-  instructor: string;
-  credits: number;
+  instructor?: string; // Lead / Owner
+  credits?: number; // Weight / Priority points
   color: string; // Hex or HSL color for badge and indicator
-  room?: string;
-  semesterProgress?: number; // e.g. 65%
+  room?: string; // Workspace / Area
+  semesterProgress?: number; // e.g. 65% completion
+  description?: string;
 }
+
+// Alias Subject to Project for seamless interoperability
+export type Subject = Project;
 
 export interface Task {
   id: string;
   title: string;
-  subjectId: string;
+  subjectId?: string;
   priority: Priority;
+  status?: TaskStatus;
   dueTime?: string;
   dueDate?: string;
   isToday: boolean;
@@ -29,11 +36,11 @@ export interface Task {
 export interface Deadline {
   id: string;
   title: string;
-  subjectId: string;
+  subjectId?: string;
   dueDate: string; // e.g. 'Oct 28'
   dueTime?: string;
   daysRemaining: number;
-  weight: string; // e.g., '20% of Grade'
+  weight: string;
   type: 'project' | 'exam' | 'assignment' | 'paper';
 }
 
@@ -47,4 +54,4 @@ export interface DailyReview {
   updatedAt?: string;
 }
 
-export type NavView = 'dashboard' | 'tasks' | 'subjects' | 'calendar' | 'review';
+export type NavView = 'dashboard' | 'tasks' | 'calendar' | 'review';

@@ -12,14 +12,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   tasks,
 }) => {
   const scheduleSlots = [
-    { day: 'Monday', time: '10:00 AM - 11:30 AM', course: 'CS 301', title: 'Operating Systems Lecture', room: 'Hall B-104', color: '#ffffff' },
-    { day: 'Monday', time: '1:00 PM - 2:30 PM', course: 'MATH 240', title: 'Linear Algebra & SVD', room: 'Math 302', color: '#e4e4e7' },
-    { day: 'Tuesday', time: '11:00 AM - 12:30 PM', course: 'CS 340', title: 'Algorithms Analysis', room: 'Turing Lab 2', color: '#d4d4d8' },
-    { day: 'Tuesday', time: '3:00 PM - 5:00 PM', course: 'PHYS 150', title: 'Electromagnetism Lab', room: 'Physics Lab A', color: '#71717a' },
-    { day: 'Wednesday', time: '10:00 AM - 11:30 AM', course: 'CS 301', title: 'Kernel Lab Workshop', room: 'Hall B-104', color: '#ffffff' },
-    { day: 'Wednesday', time: '2:00 PM - 3:30 PM', course: 'ENG 210', title: 'Technical Writing Seminar', room: 'Humanities 110', color: '#a1a1aa' },
-    { day: 'Thursday', time: '1:00 PM - 2:30 PM', course: 'MATH 240', title: 'Problem Solving Recitation', room: 'Math 302', color: '#e4e4e7' },
-    { day: 'Friday', time: '11:00 AM - 12:30 PM', course: 'CS 340', title: 'Dynamic Programming Seminar', room: 'Turing Lab 2', color: '#d4d4d8' },
+    { day: 'Monday', time: '10:00 AM - 11:30 AM', course: 'WORK', title: 'Product Engineering Sync', room: 'Zoom / Boardroom', color: '#ffffff' },
+    { day: 'Monday', time: '1:00 PM - 2:30 PM', course: 'DEV', title: 'Architecture & Index Review', room: 'Cloud Lab', color: '#e4e4e7' },
+    { day: 'Tuesday', time: '11:00 AM - 12:30 PM', course: 'WORK', title: 'Sprint Backlog Grooming', room: 'Engineering Hub', color: '#d4d4d8' },
+    { day: 'Tuesday', time: '3:00 PM - 4:30 PM', course: 'HLTH', title: 'Fitness & Cardio Session', room: 'Gym Center', color: '#71717a' },
+    { day: 'Wednesday', time: '10:00 AM - 11:30 AM', course: 'DEV', title: 'Database Optimization Workshop', room: 'Cloud Lab', color: '#ffffff' },
+    { day: 'Wednesday', time: '2:00 PM - 3:30 PM', course: 'PERS', title: 'Deep Work & Reading Block', room: 'Focus Pod', color: '#a1a1aa' },
+    { day: 'Thursday', time: '1:00 PM - 2:30 PM', course: 'FIN', title: 'Quarterly Budget & Portfolio Review', room: 'Admin Portal', color: '#e4e4e7' },
+    { day: 'Friday', time: '11:00 AM - 12:30 PM', course: 'WORK', title: 'Weekly Product Demo & Wrap-up', room: 'All-Hands Hall', color: '#d4d4d8' },
   ];
 
   const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];

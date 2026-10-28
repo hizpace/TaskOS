@@ -100,13 +100,13 @@ def seed_data(conn: sqlite3.Connection):
     """Populates the database with initial semester mock data."""
     cursor = conn.cursor()
 
-    # Initial subjects (minimalistic monochrome palette)
+    # Initial projects (minimalistic monochrome palette)
     initial_subjects = [
-        ('cs301', 'CS 301', 'Operating Systems & Kernels', 'Dr. Aris Thorne', 4, '#ffffff', 'Hall B-104', 68),
-        ('math240', 'MATH 240', 'Linear Algebra & SVD', 'Prof. Elena Rostova', 3, '#e4e4e7', 'Math Building 302', 72),
-        ('cs340', 'CS 340', 'Algorithms & Complexity', 'Dr. Marcus Vance', 4, '#d4d4d8', 'Turing Lab 2', 60),
-        ('eng210', 'ENG 210', 'Technical Writing & Ethics', 'Dr. Clara Higgins', 2, '#a1a1aa', 'Humanities Wing 110', 80),
-        ('phys150', 'PHYS 150', 'Modern Electromagnetism', 'Prof. David Chen', 3, '#71717a', 'Physics Lecture Hall A', 55),
+        ('proj-work', 'WORK', 'Product Engineering & Specs', 'Engineering Lead', 4, '#ffffff', 'Main Office / Remote', 72),
+        ('proj-personal', 'PERS', 'Personal Life & Self Care', 'Personal Focus', 3, '#e4e4e7', 'Home Workspace', 80),
+        ('proj-side', 'DEV', 'Open Source SaaS Platform', 'Side Project', 4, '#d4d4d8', 'GitHub / Cloud Lab', 60),
+        ('proj-health', 'HLTH', 'Fitness & Health Tracking', 'Wellness Coach', 2, '#a1a1aa', 'Gym & Outdoors', 65),
+        ('proj-finance', 'FIN', 'Finance & Monthly Budgeting', 'Personal Admin', 3, '#71717a', 'Financial Portal', 90),
     ]
     cursor.executemany(
         "INSERT OR IGNORE INTO subjects (id, code, name, instructor, credits, color, room, semesterProgress) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -115,26 +115,26 @@ def seed_data(conn: sqlite3.Connection):
 
     # Initial tasks
     initial_tasks = [
-        ('task-1', 'Implement virtual memory pager for Lab 4', 'cs301', 'high', '5:00 PM', '2026-10-26', 1, 0, 'lab', 90),
-        ('task-2', 'Read Chapter 6: Eigenvalues and SVD decomposition', 'math240', 'medium', '7:30 PM', '2026-10-26', 1, 1, 'reading', 45),
-        ('task-3', 'Draft research proposal abstract for term paper', 'eng210', 'high', '9:00 PM', '2026-10-26', 1, 0, 'assignment', 60),
-        ('task-4', 'Solve dynamic programming problem set (ex. 4.1 - 4.8)', 'cs340', 'medium', '11:59 PM', '2026-10-26', 1, 0, 'revision', 75),
-        ('task-5', 'Review Fourier transform lecture slides & quiz notes', 'phys150', 'low', '3:00 PM', '2026-10-26', 1, 1, 'revision', 30),
-        ('task-6', 'Configure POSIX thread synchronization locks', 'cs301', 'medium', '4:00 PM', '2026-10-27', 0, 0, 'lab', 60),
-        ('task-7', 'Submit weekly lab quiz on Canvas portal', 'phys150', 'high', '11:59 PM', '2026-10-25', 0, 1, 'exam', 20),
-        ('task-8', 'Annotate IEEE spectrum article for ethics seminar', 'eng210', 'low', '12:00 PM', '2026-10-24', 0, 1, 'reading', 40),
+        ('task-1', 'Review Q4 product roadmap & architecture spec', 'proj-work', 'high', '5:00 PM', '2026-10-26', 1, 0, 'Milestone', 90),
+        ('task-2', 'Read Chapter 4: Designing Data-Intensive Applications', 'proj-personal', 'medium', '7:30 PM', '2026-10-26', 1, 1, 'Reading', 45),
+        ('task-3', 'Schedule annual health checkup & dentist appointment', 'proj-health', 'high', '9:00 PM', '2026-10-26', 1, 0, 'Health', 30),
+        ('task-4', 'Optimize PostgreSQL index queries for API v2', 'proj-side', 'medium', '11:59 PM', '2026-10-26', 1, 0, 'Feature', 75),
+        ('task-5', 'Review monthly budget and investment portfolio', 'proj-finance', 'low', '3:00 PM', '2026-10-26', 1, 1, 'Finance', 30),
+        ('task-6', 'Prepare slide deck for Monday engineering all-hands', 'proj-work', 'medium', '4:00 PM', '2026-10-27', 0, 0, 'Meeting', 60),
+        ('task-7', 'Weekly grocery restocking & meal prep', 'proj-personal', 'high', '11:59 PM', '2026-10-25', 0, 1, 'Personal', 45),
+        ('task-8', 'Submit corporate expense reimbursements', 'proj-finance', 'low', '12:00 PM', '2026-10-24', 0, 1, 'Admin', 20),
     ]
     cursor.executemany(
         "INSERT OR IGNORE INTO tasks (id, title, subjectId, priority, dueTime, dueDate, isToday, completed, type, estimatedMinutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         initial_tasks
     )
 
-    # Initial deadlines
+    # Initial deadlines / deliverables
     initial_deadlines = [
-        ('dead-1', 'Kernel Memory Allocator Milestone', 'cs301', 'Oct 28', '11:59 PM', 2, '25% of Grade', 'project'),
-        ('dead-2', 'Linear Algebra Midterm Exam #2', 'math240', 'Oct 30', '10:00 AM', 4, '20% of Grade', 'exam'),
-        ('dead-3', 'Graph Theory Problem Set 4', 'cs340', 'Nov 02', '5:00 PM', 7, '10% of Grade', 'assignment'),
-        ('dead-4', 'Technical Whitepaper Final Draft', 'eng210', 'Nov 06', '11:59 PM', 11, '30% of Grade', 'paper'),
+        ('dead-1', 'Q4 Product Launch Milestone', 'proj-work', 'Oct 28', '11:59 PM', 2, 'High Priority', 'project'),
+        ('dead-2', 'Quarterly Cloud Security & Compliance Audit', 'proj-side', 'Oct 30', '10:00 AM', 4, 'Critical', 'exam'),
+        ('dead-3', 'Half-Marathon Registration & Physical', 'proj-health', 'Nov 02', '5:00 PM', 7, 'Milestone', 'assignment'),
+        ('dead-4', 'Annual Corporate & Personal Tax Filing', 'proj-finance', 'Nov 06', '11:59 PM', 11, 'Financial', 'paper'),
     ]
     cursor.executemany(
         "INSERT OR IGNORE INTO deadlines (id, title, subjectId, dueDate, dueTime, daysRemaining, weight, type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -147,7 +147,7 @@ def seed_data(conn: sqlite3.Connection):
         VALUES (?, ?, ?, ?, ?, ?, ?)
     """, (
         '2026-10-26',
-        'Made solid progress on the CS 301 memory pager. Need to finish dynamic programming problems tomorrow before noon.',
+        'Solid progress on the API architecture and roadmap. Need to finalize the security audit prep tomorrow morning.',
         100,
         4.5,
         4,
@@ -224,7 +224,7 @@ def insert_task(task_data: Dict[str, Any]) -> Dict[str, Any]:
     """, (
         task_data["id"],
         task_data["title"],
-        task_data["subjectId"],
+        task_data.get("subjectId") or "general",
         task_data["priority"],
         task_data.get("dueTime") or "",
         task_data.get("dueDate") or "",

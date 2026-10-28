@@ -88,11 +88,10 @@ class TaskBase(BaseModel):
         description="Task title",
         examples=["Implement virtual memory pager for Lab 4"],
     )
-    subjectId: str = Field(
-        ...,
-        min_length=1,
-        description="Associated subject ID",
-        examples=["cs301"],
+    subjectId: Optional[str] = Field(
+        default="general",
+        description="Associated project ID or category",
+        examples=["general"],
     )
     priority: PriorityEnum = Field(
         default=PriorityEnum.medium,
@@ -219,8 +218,8 @@ def health_check():
     """Health check endpoint to verify backend status."""
     return {
         "status": "healthy",
-        "service": "SemOS API",
-        "message": "SemOS Backend is operational.",
+        "service": "TaskOS API",
+        "message": "TaskOS Backend is operational.",
         "version": "2.0.0",
         "database": "SQLite (persistent)",
     }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import type { Subject, Priority, Task } from '../types';
+import type { Priority, Task } from '../types';
 
 interface AddTaskModalProps {
   isOpen: boolean;
@@ -7,21 +7,19 @@ interface AddTaskModalProps {
   onAddTask: (task: Omit<Task, 'id' | 'completed'>) => void;
   onEditTask?: (task: Task) => void;
   taskToEdit?: Task | null;
-  onAddSubject?: (subject: Subject) => void;
-  subjects: Subject[];
 }
 
 const TYPE_PRESETS = [
-  'Assignment',
-  'Lab Work',
-  'Quiz',
-  'Project',
-  'Reading',
-  'Exam Prep',
-  'Problem Set',
-  'Essay / Paper',
-  'Presentation',
-  'Revision',
+  'Task',
+  'Feature',
+  'Meeting',
+  'Milestone',
+  'Personal',
+  'Health',
+  'Finance',
+  'Errand',
+  'Research',
+  'Urgent',
 ];
 
 export const AddTaskModal: React.FC<AddTaskModalProps> = ({
@@ -30,16 +28,11 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   onAddTask,
   onEditTask,
   taskToEdit,
-  onAddSubject,
-  subjects,
 }) => {
-  const initialType = taskToEdit?.type || 'Assignment';
+  const initialType = taskToEdit?.type || 'Task';
   const isInitialCustom = Boolean(taskToEdit?.type && !TYPE_PRESETS.includes(taskToEdit.type));
 
   const [title, setTitle] = useState(taskToEdit?.title || '');
-  const [subjectId, setSubjectId] = useState(taskToEdit?.subjectId || subjects[0]?.id || '');
-  const [isCustomSubject, setIsCustomSubject] = useState(false);
-  const [customSubjectName, setCustomSubjectName] = useState('');
   const [priority, setPriority] = useState<Priority>(taskToEdit?.priority || 'medium');
   const [dueDate, setDueDate] = useState(taskToEdit?.dueDate || '');
   const [dueTime, setDueTime] = useState(taskToEdit?.dueTime || '');
@@ -81,48 +74,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
       return;
     }
 
-    let finalSubjectId = subjectId;
-
-    // Handle custom typed subject
-    if (isCustomSubject) {
-      const trimmed = customSubjectName.trim();
-      if (!trimmed) {
-        setError('Please enter a subject name or course code.');
-        return;
-      }
-
-      // Check if matches existing subject code or name
-      const existing = subjects.find(
-        (s) => s.code.toLowerCase() === trimmed.toLowerCase() || s.name.toLowerCase() === trimmed.toLowerCase()
-      );
-
-      if (existing) {
-        finalSubjectId = existing.id;
-      } else {
-        const newCode = trimmed.length <= 10 ? trimmed.toUpperCase() : trimmed.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 6) || 'UNI';
-        const newId = trimmed.toLowerCase().replace(/[^a-z0-9]/g, '') || `subj-${Date.now()}`;
-        const newSubject: Subject = {
-          id: newId,
-          code: newCode,
-          name: trimmed,
-          instructor: 'Instructor',
-          credits: 3,
-          color: '#ffffff',
-          semesterProgress: 0,
-        };
-
-        if (onAddSubject) {
-          onAddSubject(newSubject);
-        }
-        finalSubjectId = newId;
-      }
-    } else if (!finalSubjectId && subjects.length > 0) {
-      finalSubjectId = subjects[0].id;
-    }
-
     const payload = {
       title: title.trim(),
-      subjectId: finalSubjectId || 'cs301',
       priority,
       dueDate: dueDate.trim(),
       dueTime: dueTime.trim(),
@@ -141,8 +94,6 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 
     // Reset form
     setTitle('');
-    setCustomSubjectName('');
-    setIsCustomSubject(subjects.length === 0);
     setError('');
     onClose();
   };
@@ -171,8 +122,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               </h2>
               <p className="modal-subtitle">
                 {taskToEdit
-                  ? 'Update coursework deliverables, deadlines, or urgency'
-                  : 'Add a coursework item or deliverable for your courses'}
+                  ? 'Update task details, due date, or priority'
+                  : 'Add a new task to your personal and work list'}
               </p>
             </div>
           </div>
@@ -213,110 +164,49 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
             />
           </div>
 
-          {/* Subject & Type Grid */}
-          <div className="form-grid-2">
-            {/* Subject Selector or Custom Input */}
-            <div className="form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
-                <label htmlFor="task-subject-select" className="form-label">
-                  Subject <span className="required-star">*</span>
-                </label>
-                <button
-                  type="button"
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-secondary)',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    padding: '0',
-                  }}
-                  onClick={() => setIsCustomSubject(!isCustomSubject)}
-                >
-                  {isCustomSubject ? '← Select Subject' : '+ Custom Subject'}
-                </button>
-              </div>
+          {/* Type Dropdown with Custom Option */}
+          <div className="form-group">
+            <label htmlFor="task-type-select" className="form-label">
+              Type <span className="required-star">*</span>
+            </label>
+            <select
+              id="task-type-select"
+              className="form-select"
+              value={isCustomType ? '__custom__' : type}
+              onChange={(e) => {
+                if (e.target.value === '__custom__') {
+                  setIsCustomType(true);
+                  setType('');
+                } else {
+                  setIsCustomType(false);
+                  setType(e.target.value);
+                }
+                if (error) setError('');
+              }}
+            >
+              {TYPE_PRESETS.map((preset) => (
+                <option key={preset} value={preset}>
+                  {preset}
+                </option>
+              ))}
+              <option value="__custom__">Custom (type your own)...</option>
+            </select>
 
-              {!isCustomSubject && subjects.length > 0 ? (
-                <select
-                  id="task-subject-select"
-                  className="form-select"
-                  value={subjectId}
-                  onChange={(e) => {
-                    if (e.target.value === '__custom__') {
-                      setIsCustomSubject(true);
-                    } else {
-                      setSubjectId(e.target.value);
-                    }
-                  }}
-                >
-                  {subjects.map((sub) => (
-                    <option key={sub.id} value={sub.id}>
-                      {sub.code} — {sub.name}
-                    </option>
-                  ))}
-                  <option value="__custom__">+ Type new subject...</option>
-                </select>
-              ) : (
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="Subject or course code"
-                  value={customSubjectName}
-                  onChange={(e) => {
-                    setCustomSubjectName(e.target.value);
-                    if (error) setError('');
-                  }}
-                  required
-                />
-              )}
-            </div>
-
-            {/* Type Dropdown with Custom Typing */}
-            <div className="form-group">
-              <label htmlFor="task-type-select" className="form-label">
-                Type <span className="required-star">*</span>
-              </label>
-              <select
-                id="task-type-select"
-                className="form-select"
-                value={isCustomType ? '__custom__' : type}
+            {isCustomType && (
+              <input
+                type="text"
+                className="form-input"
+                style={{ marginTop: '8px' }}
+                placeholder="Enter task type"
+                value={type}
                 onChange={(e) => {
-                  if (e.target.value === '__custom__') {
-                    setIsCustomType(true);
-                    setType('');
-                  } else {
-                    setIsCustomType(false);
-                    setType(e.target.value);
-                  }
+                  setType(e.target.value);
                   if (error) setError('');
                 }}
-              >
-                {TYPE_PRESETS.map((preset) => (
-                  <option key={preset} value={preset}>
-                    {preset}
-                  </option>
-                ))}
-                <option value="__custom__">Custom (type your own)...</option>
-              </select>
-
-              {isCustomType && (
-                <input
-                  type="text"
-                  className="form-input"
-                  style={{ marginTop: '8px' }}
-                  placeholder="Enter task type"
-                  value={type}
-                  onChange={(e) => {
-                    setType(e.target.value);
-                    if (error) setError('');
-                  }}
-                  autoFocus
-                  required
-                />
-              )}
-            </div>
+                autoFocus
+                required
+              />
+            )}
           </div>
 
           {/* Priority selector */}
