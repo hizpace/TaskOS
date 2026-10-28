@@ -108,27 +108,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
             >
-              <rect width="32" height="32" rx="8" fill="#1e1838" />
+              <rect width="32" height="32" rx="8" fill="#18181b" stroke="#27272a" />
               <path
                 d="M16 6L26 12L16 18L6 12L16 6Z"
-                fill="#8b5cf6"
-                stroke="#a78bfa"
+                fill="#ffffff"
+                stroke="#ffffff"
                 strokeWidth="1.5"
                 strokeLinejoin="round"
               />
               <path
                 d="M9 13.8V20C9 22.2 12.1 24 16 24C19.9 24 23 22.2 23 20V13.8"
-                stroke="#c4b5fd"
+                stroke="#a1a1aa"
                 strokeWidth="1.5"
                 strokeLinecap="round"
               />
               <path
                 d="M26 13V19"
-                stroke="#8b5cf6"
+                stroke="#ffffff"
                 strokeWidth="2"
                 strokeLinecap="round"
               />
-              <circle cx="26" cy="20.5" r="1.5" fill="#a78bfa" />
+              <circle cx="26" cy="20.5" r="1.5" fill="#ffffff" />
             </svg>
             <div className="brand-text">
               <span className="brand-title">SemOS</span>
@@ -193,18 +193,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             />
           </div>
           <p className="quick-card-note">Midterms in 4 days. Keep focus.</p>
-        </div>
-
-        {/* User Profile in Sidebar Footer */}
-        <div className="sidebar-footer">
-          <div className="user-profile">
-            <div className="user-avatar" aria-hidden="true">AR</div>
-            <div className="user-info">
-              <span className="user-name">Alex Rivera</span>
-              <span className="user-role">Computer Science • B.S.</span>
-            </div>
-            <div className="user-status-dot" title="Active study mode" />
-          </div>
         </div>
       </aside>
     </>

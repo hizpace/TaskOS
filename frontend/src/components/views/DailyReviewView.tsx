@@ -1,21 +1,27 @@
 import React, { useState } from 'react';
-import type { Task, Subject } from '../../types';
+import type { Task, Subject, DailyReview } from '../../types';
 
 interface DailyReviewViewProps {
   tasks: Task[];
   subjects: Subject[];
   onToggleTask: (taskId: string) => void;
+  reviewData?: DailyReview | null;
+  onSaveReview?: (text: string) => Promise<void> | void;
 }
 
 export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
   tasks,
   subjects,
   onToggleTask,
+  reviewData,
+  onSaveReview,
 }) => {
   const [reflectionText, setReflectionText] = useState(
+    reviewData?.reflectionText ||
     'Made solid progress on the CS 301 memory pager. Need to finish dynamic programming problems tomorrow before noon.'
   );
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const todaysTasks = tasks.filter((t) => t.isToday);
   const completedToday = todaysTasks.filter((t) => t.completed);
@@ -26,10 +32,18 @@ export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
     ? Math.round((completedToday.length / todaysTasks.length) * 100)
     : 100;
 
-  const handleSaveReflection = (e: React.FormEvent) => {
+  const handleSaveReflection = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    setIsSaving(true);
+    try {
+      if (onSaveReview) {
+        await onSaveReview(reflectionText);
+      }
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -137,10 +151,10 @@ export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
 
               <div className="review-form-actions">
                 {savedSuccess && (
-                  <span className="review-save-toast">✓ Daily reflection saved!</span>
+                  <span className="review-save-toast">✓ Daily reflection saved to database!</span>
                 )}
-                <button type="submit" className="btn btn--primary">
-                  Save Reflection
+                <button type="submit" className="btn btn--primary" disabled={isSaving}>
+                  {isSaving ? 'Saving...' : 'Save Reflection'}
                 </button>
               </div>
             </form>
@@ -150,15 +164,15 @@ export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
             <h2 className="review-section-heading">Productivity Snapshot</h2>
             <div className="review-metrics-grid">
               <div className="review-metric-box">
-                <span className="review-metric-val">4.5h</span>
+                <span className="review-metric-val">{reviewData?.deepFocusHours ?? 4.5}h</span>
                 <span className="review-metric-lbl">Deep Focus Logged</span>
               </div>
               <div className="review-metric-box">
-                <span className="review-metric-val">🔥 4</span>
+                <span className="review-metric-val">🔥 {reviewData?.streakDays ?? 4}</span>
                 <span className="review-metric-lbl">Day Streak</span>
               </div>
               <div className="review-metric-box">
-                <span className="review-metric-val">94%</span>
+                <span className="review-metric-val">{reviewData?.onTimeRate ?? 94}%</span>
                 <span className="review-metric-lbl">On-Time Submissions</span>
               </div>
             </div>

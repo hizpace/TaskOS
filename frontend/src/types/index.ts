@@ -1,6 +1,6 @@
 export type Priority = 'high' | 'medium' | 'low';
 
-export type TaskType = 'assignment' | 'reading' | 'revision' | 'exam' | 'project' | 'lab';
+export type TaskType = string;
 
 export interface Subject {
   id: string;
@@ -22,7 +22,7 @@ export interface Task {
   dueDate: string; // e.g., '2026-10-26'
   isToday: boolean;
   completed: boolean;
-  type: TaskType;
+  type: string;
   estimatedMinutes?: number;
 }
 
@@ -35,6 +35,16 @@ export interface Deadline {
   daysRemaining: number;
   weight: string; // e.g., '20% of Grade'
   type: 'project' | 'exam' | 'assignment' | 'paper';
+}
+
+export interface DailyReview {
+  date: string;
+  reflectionText: string;
+  focusScore?: number;
+  deepFocusHours?: number;
+  streakDays?: number;
+  onTimeRate?: number;
+  updatedAt?: string;
 }
 
 export type NavView = 'dashboard' | 'tasks' | 'subjects' | 'calendar' | 'review';

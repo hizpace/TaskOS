@@ -5,23 +5,21 @@ interface CalendarViewProps {
   subjects: Subject[];
   deadlines: Deadline[];
   tasks: Task[];
-  onOpenAddTask: () => void;
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
   deadlines,
   tasks,
-  onOpenAddTask,
 }) => {
   const scheduleSlots = [
-    { day: 'Monday', time: '10:00 AM - 11:30 AM', course: 'CS 301', title: 'Operating Systems Lecture', room: 'Hall B-104', color: '#8b5cf6' },
-    { day: 'Monday', time: '1:00 PM - 2:30 PM', course: 'MATH 240', title: 'Linear Algebra & SVD', room: 'Math 302', color: '#38bdf8' },
-    { day: 'Tuesday', time: '11:00 AM - 12:30 PM', course: 'CS 340', title: 'Algorithms Analysis', room: 'Turing Lab 2', color: '#fbbf24' },
-    { day: 'Tuesday', time: '3:00 PM - 5:00 PM', course: 'PHYS 150', title: 'Electromagnetism Lab', room: 'Physics Lab A', color: '#f43f5e' },
-    { day: 'Wednesday', time: '10:00 AM - 11:30 AM', course: 'CS 301', title: 'Kernel Lab Workshop', room: 'Hall B-104', color: '#8b5cf6' },
-    { day: 'Wednesday', time: '2:00 PM - 3:30 PM', course: 'ENG 210', title: 'Technical Writing Seminar', room: 'Humanities 110', color: '#34d399' },
-    { day: 'Thursday', time: '1:00 PM - 2:30 PM', course: 'MATH 240', title: 'Problem Solving Recitation', room: 'Math 302', color: '#38bdf8' },
-    { day: 'Friday', time: '11:00 AM - 12:30 PM', course: 'CS 340', title: 'Dynamic Programming Seminar', room: 'Turing Lab 2', color: '#fbbf24' },
+    { day: 'Monday', time: '10:00 AM - 11:30 AM', course: 'CS 301', title: 'Operating Systems Lecture', room: 'Hall B-104', color: '#ffffff' },
+    { day: 'Monday', time: '1:00 PM - 2:30 PM', course: 'MATH 240', title: 'Linear Algebra & SVD', room: 'Math 302', color: '#e4e4e7' },
+    { day: 'Tuesday', time: '11:00 AM - 12:30 PM', course: 'CS 340', title: 'Algorithms Analysis', room: 'Turing Lab 2', color: '#d4d4d8' },
+    { day: 'Tuesday', time: '3:00 PM - 5:00 PM', course: 'PHYS 150', title: 'Electromagnetism Lab', room: 'Physics Lab A', color: '#71717a' },
+    { day: 'Wednesday', time: '10:00 AM - 11:30 AM', course: 'CS 301', title: 'Kernel Lab Workshop', room: 'Hall B-104', color: '#ffffff' },
+    { day: 'Wednesday', time: '2:00 PM - 3:30 PM', course: 'ENG 210', title: 'Technical Writing Seminar', room: 'Humanities 110', color: '#a1a1aa' },
+    { day: 'Thursday', time: '1:00 PM - 2:30 PM', course: 'MATH 240', title: 'Problem Solving Recitation', room: 'Math 302', color: '#e4e4e7' },
+    { day: 'Friday', time: '11:00 AM - 12:30 PM', course: 'CS 340', title: 'Dynamic Programming Seminar', room: 'Turing Lab 2', color: '#d4d4d8' },
   ];
 
   const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -33,18 +31,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <h1 className="view-title">Weekly Schedule &amp; Deadlines</h1>
           <p className="view-subtitle">Week 8 • Oct 26 – Oct 30, 2026</p>
         </div>
-
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={onOpenAddTask}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-          Schedule Task
-        </button>
       </div>
 
       {/* Week Grid */}

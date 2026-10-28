@@ -7,7 +7,7 @@ interface TodaysFocusProps {
   subjects: Subject[];
   onToggleTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
-  onOpenAddTask: () => void;
+  onEditTask?: (task: Task) => void;
 }
 
 type FilterOption = 'all' | 'pending' | 'completed' | 'high';
@@ -17,7 +17,7 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
   subjects,
   onToggleTask,
   onDeleteTask,
-  onOpenAddTask,
+  onEditTask,
 }) => {
   const [filter, setFilter] = useState<FilterOption>('all');
 
@@ -53,22 +53,6 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
               {completedCount} of {totalCount} completed • {totalCount - completedCount} remaining
             </p>
           </div>
-        </div>
-
-        {/* Action button */}
-        <div className="section-header-actions">
-          <button
-            type="button"
-            className="btn btn--secondary btn--sm"
-            onClick={onOpenAddTask}
-            aria-label="Add task to today's focus"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            Add Task
-          </button>
         </div>
       </div>
 
@@ -130,7 +114,7 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
                 : 'No tasks match this filter.'}
             </p>
             <p className="empty-state-subtitle">
-              {filter === 'pending' ? 'Great progress! Review your upcoming deadlines.' : 'Click "Add Task" to schedule something new.'}
+              {filter === 'pending' ? 'Great progress! Review your upcoming deadlines.' : 'Visit "My Tasks" to schedule a new task.'}
             </p>
           </div>
         ) : (
@@ -141,6 +125,7 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
               subject={subjectMap.get(task.subjectId)}
               onToggle={onToggleTask}
               onDelete={onDeleteTask}
+              onEdit={onEditTask}
             />
           ))
         )}

@@ -2,14 +2,14 @@ import type React from 'react';
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
-  onOpenAddTask: () => void;
   completedCount: number;
+  backendOnline?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenMobileMenu,
-  onOpenAddTask,
   completedCount,
+  backendOnline = false,
 }) => {
   return (
     <header className="app-header">
@@ -37,6 +37,35 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       <div className="header-right">
+        {/* Backend connectivity indicator badge */}
+        <div
+          className="header-backend-status"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            fontSize: '12px',
+            fontWeight: 500,
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            background: backendOnline ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.03)',
+            color: backendOnline ? '#ffffff' : '#a1a1aa',
+            border: backendOnline ? '1px solid rgba(255, 255, 255, 0.25)' : '1px solid rgba(255, 255, 255, 0.1)',
+          }}
+          title={backendOnline ? 'Connected to FastAPI Backend (Port 8000)' : 'Offline Mode (Local Fallback)'}
+        >
+          <span
+            style={{
+              width: '7px',
+              height: '7px',
+              borderRadius: '50%',
+              backgroundColor: backendOnline ? '#ffffff' : '#71717a',
+              boxShadow: backendOnline ? '0 0 6px rgba(255, 255, 255, 0.5)' : 'none',
+            }}
+          />
+          <span>{backendOnline ? 'API Connected' : 'Offline Mode'}</span>
+        </div>
+
         {/* Quick study status badge */}
         <div className="header-study-status" title="Active Study Session">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -44,20 +73,6 @@ export const Header: React.FC<HeaderProps> = ({
           </svg>
           <span>{completedCount} tasks done</span>
         </div>
-
-        {/* Primary Clear Add Task Button */}
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={onOpenAddTask}
-          aria-label="Add a new task"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-          <span>New Task</span>
-        </button>
       </div>
     </header>
   );

@@ -7,7 +7,7 @@ export const INITIAL_SUBJECTS: Subject[] = [
     name: 'Operating Systems & Kernels',
     instructor: 'Dr. Aris Thorne',
     credits: 4,
-    color: '#8b5cf6', // Violet
+    color: '#ffffff', // Crisp White
     room: 'Hall B-104',
     semesterProgress: 68,
   },
@@ -17,7 +17,7 @@ export const INITIAL_SUBJECTS: Subject[] = [
     name: 'Linear Algebra & SVD',
     instructor: 'Prof. Elena Rostova',
     credits: 3,
-    color: '#38bdf8', // Sky blue
+    color: '#e4e4e7', // Silver Zinc
     room: 'Math Building 302',
     semesterProgress: 72,
   },
@@ -27,7 +27,7 @@ export const INITIAL_SUBJECTS: Subject[] = [
     name: 'Algorithms & Complexity',
     instructor: 'Dr. Marcus Vance',
     credits: 4,
-    color: '#fbbf24', // Amber
+    color: '#d4d4d8', // Light Platinum
     room: 'Turing Lab 2',
     semesterProgress: 60,
   },
@@ -37,7 +37,7 @@ export const INITIAL_SUBJECTS: Subject[] = [
     name: 'Technical Writing & Ethics',
     instructor: 'Dr. Clara Higgins',
     credits: 2,
-    color: '#34d399', // Emerald
+    color: '#a1a1aa', // Slate Gray
     room: 'Humanities Wing 110',
     semesterProgress: 80,
   },
@@ -47,7 +47,7 @@ export const INITIAL_SUBJECTS: Subject[] = [
     name: 'Modern Electromagnetism',
     instructor: 'Prof. David Chen',
     credits: 3,
-    color: '#f43f5e', // Rose
+    color: '#71717a', // Neutral Gray
     room: 'Physics Lecture Hall A',
     semesterProgress: 55,
   },

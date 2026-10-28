@@ -2,11 +2,14 @@ import React, { useState, useMemo } from 'react';
 import type { Task, Subject } from '../../types';
 import { TaskItem } from '../TaskItem';
 
+type StatusFilter = 'all' | 'pending' | 'completed' | 'today';
+
 interface MyTasksViewProps {
   tasks: Task[];
   subjects: Subject[];
   onToggleTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
+  onEditTask?: (task: Task) => void;
   onOpenAddTask: () => void;
 }
 
@@ -15,11 +18,12 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
   subjects,
   onToggleTask,
   onDeleteTask,
+  onEditTask,
   onOpenAddTask,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
-  const [selectedStatus, setSelectedStatus] = useState<'all' | 'pending' | 'completed' | 'today'>('all');
+  const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('all');
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
 
   const subjectMap = useMemo(() => new Map(subjects.map((s) => [s.id, s])), [subjects]);
@@ -119,7 +123,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
           <select
             className="filter-select"
             value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value as any)}
+            onChange={(e) => setSelectedStatus(e.target.value as StatusFilter)}
             aria-label="Filter by status"
           >
             <option value="all">All Statuses</option>
@@ -160,6 +164,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
               subject={subjectMap.get(task.subjectId)}
               onToggle={onToggleTask}
               onDelete={onDeleteTask}
+              onEdit={onEditTask}
             />
           ))
         )}

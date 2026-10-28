@@ -11,7 +11,7 @@ interface DashboardViewProps {
   deadlines: Deadline[];
   onToggleTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
-  onOpenAddTask: () => void;
+  onEditTask?: (task: Task) => void;
   onNavigateToTasks: () => void;
   onNavigateToDeadlines: () => void;
 }
@@ -22,7 +22,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   deadlines,
   onToggleTask,
   onDeleteTask,
-  onOpenAddTask,
+  onEditTask,
   onNavigateToTasks,
   onNavigateToDeadlines,
 }) => {
@@ -35,34 +35,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="greeting-content">
           <div className="greeting-subtag">
             <span className="greeting-subtag-pill">Academic Workspace</span>
-            <span className="greeting-subtag-time">Semester 5 • 16 Credits</span>
+            <span className="greeting-subtag-time">Semester Overview</span>
           </div>
           <h1 id="dashboard-greeting-heading" className="dashboard-greeting-title">
             Your semester, under control.
           </h1>
           <p className="dashboard-greeting-desc">
-            Welcome back, Alex. You have{' '}
+            Welcome back. You have{' '}
             <strong className="text-highlight">
               {todaysRemaining} {todaysRemaining === 1 ? 'task' : 'tasks'} remaining today
             </strong>{' '}
             and {deadlines.length} major deliverables approaching in the next 14 days.
           </p>
-        </div>
-
-        {/* 7. Clear button for adding a new task */}
-        <div className="greeting-actions">
-          <button
-            type="button"
-            className="btn btn--primary btn--lg"
-            onClick={onOpenAddTask}
-            aria-label="Add a new task to your semester dashboard"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            <span>+ Add Task</span>
-          </button>
         </div>
       </section>
 
@@ -83,7 +67,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             subjects={subjects}
             onToggleTask={onToggleTask}
             onDeleteTask={onDeleteTask}
-            onOpenAddTask={onOpenAddTask}
+            onEditTask={onEditTask}
           />
         </div>
 

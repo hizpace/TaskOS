@@ -1,27 +1,36 @@
 import React, { useState, useEffect } from 'react';
-import type { Subject, Priority, TaskType, Task } from '../types';
+import type { Subject, Priority, Task } from '../types';
 
 interface AddTaskModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddTask: (task: Omit<Task, 'id' | 'completed'>) => void;
+  onEditTask?: (task: Task) => void;
+  taskToEdit?: Task | null;
+  onAddSubject?: (subject: Subject) => void;
   subjects: Subject[];
 }
+
+const TYPE_PRESETS = ['Assignment', 'Lab Work', 'Quiz', 'Project', 'Reading', 'Exam Prep'];
 
 export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   isOpen,
   onClose,
   onAddTask,
+  onEditTask,
+  taskToEdit,
+  onAddSubject,
   subjects,
 }) => {
-  const [title, setTitle] = useState('');
-  const [subjectId, setSubjectId] = useState(subjects[0]?.id || '');
-  const [priority, setPriority] = useState<Priority>('medium');
-  const [dueDate, setDueDate] = useState('2026-10-26');
-  const [dueTime, setDueTime] = useState('5:00 PM');
-  const [type, setType] = useState<TaskType>('assignment');
-  const [isToday, setIsToday] = useState(true);
-  const [estimatedMinutes, setEstimatedMinutes] = useState<number>(45);
+  const [title, setTitle] = useState(taskToEdit?.title || '');
+  const [subjectId, setSubjectId] = useState(taskToEdit?.subjectId || subjects[0]?.id || '');
+  const [isCustomSubject, setIsCustomSubject] = useState(false);
+  const [customSubjectName, setCustomSubjectName] = useState('');
+  const [priority, setPriority] = useState<Priority>(taskToEdit?.priority || 'medium');
+  const [dueDate, setDueDate] = useState(taskToEdit?.dueDate || '2026-10-26');
+  const [dueTime, setDueTime] = useState(taskToEdit?.dueTime || '5:00 PM');
+  const [type, setType] = useState(taskToEdit?.type || 'Assignment');
+  const [isToday, setIsToday] = useState(taskToEdit?.isToday ?? true);
   const [error, setError] = useState('');
 
   // Handle escape key
@@ -50,19 +59,77 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
       return;
     }
 
-    onAddTask({
-      title: title.trim(),
-      subjectId: subjectId || subjects[0]?.id || 'cs301',
-      priority,
-      dueDate,
-      dueTime,
-      isToday,
-      type,
-      estimatedMinutes,
-    });
+    if (!type.trim()) {
+      setError('Please provide a task type (e.g. Assignment, Quiz, Project).');
+      return;
+    }
+
+    let finalSubjectId = subjectId;
+
+    // Handle custom typed subject
+    if (isCustomSubject) {
+      const trimmed = customSubjectName.trim();
+      if (!trimmed) {
+        setError('Please enter a subject name or course code.');
+        return;
+      }
+
+      // Check if matches existing subject code or name
+      const existing = subjects.find(
+        (s) => s.code.toLowerCase() === trimmed.toLowerCase() || s.name.toLowerCase() === trimmed.toLowerCase()
+      );
+
+      if (existing) {
+        finalSubjectId = existing.id;
+      } else {
+        const newCode = trimmed.length <= 10 ? trimmed.toUpperCase() : trimmed.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 6) || 'UNI';
+        const newId = trimmed.toLowerCase().replace(/[^a-z0-9]/g, '') || `subj-${Date.now()}`;
+        const newSubject: Subject = {
+          id: newId,
+          code: newCode,
+          name: trimmed,
+          instructor: 'Instructor',
+          credits: 3,
+          color: '#ffffff',
+          semesterProgress: 0,
+        };
+
+        if (onAddSubject) {
+          onAddSubject(newSubject);
+        }
+        finalSubjectId = newId;
+      }
+    } else if (!finalSubjectId && subjects.length > 0) {
+      finalSubjectId = subjects[0].id;
+    }
+
+    if (taskToEdit && onEditTask) {
+      onEditTask({
+        ...taskToEdit,
+        title: title.trim(),
+        subjectId: finalSubjectId || taskToEdit.subjectId,
+        priority,
+        dueDate,
+        dueTime,
+        isToday,
+        type: type.trim(),
+      });
+    } else {
+      onAddTask({
+        title: title.trim(),
+        subjectId: finalSubjectId || 'cs301',
+        priority,
+        dueDate,
+        dueTime,
+        isToday,
+        type: type.trim(),
+      });
+    }
 
     // Reset form
     setTitle('');
+    setCustomSubjectName('');
+    setIsCustomSubject(subjects.length === 0);
     setError('');
     onClose();
   };
@@ -86,8 +153,14 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               </svg>
             </div>
             <div>
-              <h2 id="add-task-title" className="modal-title">Create New Task</h2>
-              <p className="modal-subtitle">Add a coursework item or study deliverable</p>
+              <h2 id="add-task-title" className="modal-title">
+                {taskToEdit ? 'Edit Task' : 'Create New Task'}
+              </h2>
+              <p className="modal-subtitle">
+                {taskToEdit
+                  ? 'Update coursework deliverables, deadlines, or urgency'
+                  : 'Add a coursework item or deliverable for your courses'}
+              </p>
             </div>
           </div>
 
@@ -116,7 +189,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               id="task-title-input"
               type="text"
               className="form-input"
-              placeholder="e.g., Complete Chapter 5 exercises & submit PR"
+              placeholder="e.g. Complete Problem Set 3, Prepare presentation slides..."
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
@@ -129,37 +202,120 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 
           {/* Subject & Type Grid */}
           <div className="form-grid-2">
+            {/* Subject Selector or Custom Input */}
             <div className="form-group">
-              <label htmlFor="task-subject-select" className="form-label">Subject</label>
-              <select
-                id="task-subject-select"
-                className="form-select"
-                value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
-              >
-                {subjects.map((sub) => (
-                  <option key={sub.id} value={sub.id}>
-                    {sub.code} — {sub.name}
-                  </option>
-                ))}
-              </select>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                <label htmlFor="task-subject-select" className="form-label">
+                  Subject <span className="required-star">*</span>
+                </label>
+                <button
+                  type="button"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--violet-light)',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: '0',
+                  }}
+                  onClick={() => setIsCustomSubject(!isCustomSubject)}
+                >
+                  {isCustomSubject ? '← Pick Enrolled' : '+ Type Custom'}
+                </button>
+              </div>
+
+              {!isCustomSubject && subjects.length > 0 ? (
+                <select
+                  id="task-subject-select"
+                  className="form-select"
+                  value={subjectId}
+                  onChange={(e) => {
+                    if (e.target.value === '__custom__') {
+                      setIsCustomSubject(true);
+                    } else {
+                      setSubjectId(e.target.value);
+                    }
+                  }}
+                >
+                  {subjects.map((sub) => (
+                    <option key={sub.id} value={sub.id}>
+                      {sub.code} — {sub.name}
+                    </option>
+                  ))}
+                  <option value="__custom__">+ Type new subject...</option>
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g. CS 101, BIO 240, LAW 310"
+                  value={customSubjectName}
+                  onChange={(e) => {
+                    setCustomSubjectName(e.target.value);
+                    if (error) setError('');
+                  }}
+                  required
+                />
+              )}
             </div>
 
+            {/* Type Input with Suggestions */}
             <div className="form-group">
-              <label htmlFor="task-type-select" className="form-label">Type</label>
-              <select
-                id="task-type-select"
-                className="form-select"
+              <label htmlFor="task-type-input" className="form-label">
+                Type <span className="required-star">*</span>
+              </label>
+              <input
+                id="task-type-input"
+                type="text"
+                className="form-input"
+                placeholder="e.g. Assignment, Quiz, Lab"
+                list="task-type-suggestions"
                 value={type}
-                onChange={(e) => setType(e.target.value as TaskType)}
-              >
-                <option value="assignment">Assignment</option>
-                <option value="lab">Lab Work</option>
-                <option value="reading">Reading</option>
-                <option value="revision">Revision / Review</option>
-                <option value="project">Course Project</option>
-                <option value="exam">Exam Prep</option>
-              </select>
+                onChange={(e) => {
+                  setType(e.target.value);
+                  if (error) setError('');
+                }}
+                required
+              />
+              <datalist id="task-type-suggestions">
+                <option value="Assignment" />
+                <option value="Lab Work" />
+                <option value="Quiz / Test" />
+                <option value="Course Project" />
+                <option value="Exam Prep" />
+                <option value="Reading" />
+                <option value="Problem Set" />
+                <option value="Essay / Paper" />
+                <option value="Presentation" />
+                <option value="Revision" />
+              </datalist>
+
+              {/* Quick Type Chips */}
+              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '4px' }}>
+                {TYPE_PRESETS.map((preset) => {
+                  const active = type.toLowerCase() === preset.toLowerCase();
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      style={{
+                        background: active ? 'var(--violet-soft)' : 'var(--bg-surface-elevated)',
+                        color: active ? 'var(--violet-light)' : 'var(--text-tertiary)',
+                        border: '1px solid ' + (active ? 'var(--violet-border)' : 'transparent'),
+                        borderRadius: '9999px',
+                        padding: '2px 8px',
+                        fontSize: '11px',
+                        cursor: 'pointer',
+                        lineHeight: 1.2,
+                      }}
+                      onClick={() => setType(preset)}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -207,43 +363,24 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 id="task-time-input"
                 type="text"
                 className="form-input"
-                placeholder="e.g., 5:00 PM or 11:59 PM"
+                placeholder="e.g. 5:00 PM or 11:59 PM"
                 value={dueTime}
                 onChange={(e) => setDueTime(e.target.value)}
               />
             </div>
           </div>
 
-          {/* Estimated duration & Add to today */}
-          <div className="form-grid-2">
-            <div className="form-group">
-              <label htmlFor="task-duration-select" className="form-label">Estimated Time</label>
-              <select
-                id="task-duration-select"
-                className="form-select"
-                value={estimatedMinutes}
-                onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
-              >
-                <option value={15}>15 minutes</option>
-                <option value={30}>30 minutes</option>
-                <option value={45}>45 minutes</option>
-                <option value={60}>1 hour</option>
-                <option value={90}>1.5 hours</option>
-                <option value={120}>2 hours</option>
-              </select>
-            </div>
-
-            <div className="form-group form-group--checkbox">
-              <label className="checkbox-field-label">
-                <input
-                  type="checkbox"
-                  checked={isToday}
-                  onChange={(e) => setIsToday(e.target.checked)}
-                  className="form-checkbox"
-                />
-                <span>Include in Today&apos;s Focus</span>
-              </label>
-            </div>
+          {/* Include in today's focus */}
+          <div className="form-group form-group--checkbox">
+            <label className="checkbox-field-label">
+              <input
+                type="checkbox"
+                checked={isToday}
+                onChange={(e) => setIsToday(e.target.checked)}
+                className="form-checkbox"
+              />
+              <span>Include in Today&apos;s Focus</span>
+            </label>
           </div>
 
           {/* Modal Actions */}
@@ -259,7 +396,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               type="submit"
               className="btn btn--primary"
             >
-              Add Task
+              {taskToEdit ? 'Save Changes' : 'Add Task'}
             </button>
           </div>
         </form>

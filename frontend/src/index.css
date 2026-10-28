@@ -1,52 +1,52 @@
 :root {
-  /* Color Palette - Dark Charcoal & Slate with Restrained Violet */
-  --bg-canvas: #0c0e14;
-  --bg-sidebar: #10131a;
-  --bg-surface: #151922;
-  --bg-surface-elevated: #1c212e;
-  --bg-surface-subtle: #12151d;
-  --bg-surface-active: #222838;
-  --bg-glass: rgba(21, 25, 34, 0.75);
+  /* Minimalistic Black & White Monochrome Palette */
+  --bg-canvas: #09090b;
+  --bg-sidebar: #050507;
+  --bg-surface: #101012;
+  --bg-surface-elevated: #18181b;
+  --bg-surface-subtle: #0d0d0f;
+  --bg-surface-active: #27272a;
+  --bg-glass: rgba(16, 16, 18, 0.85);
 
-  /* Borders */
-  --border-subtle: #1f2533;
-  --border-light: #2b3345;
-  --border-focus: #8b5cf6;
-  --border-accent: rgba(139, 92, 246, 0.3);
+  /* Monochromatic Borders */
+  --border-subtle: #1f1f23;
+  --border-light: #2e2e33;
+  --border-focus: #ffffff;
+  --border-accent: rgba(255, 255, 255, 0.22);
 
-  /* Restrained Violet Accents */
-  --violet-primary: #8b5cf6;
-  --violet-hover: #7c3aed;
-  --violet-light: #a78bfa;
-  --violet-dim: #c4b5fd;
-  --violet-soft: rgba(139, 92, 246, 0.12);
-  --violet-subtle: rgba(139, 92, 246, 0.06);
-  --violet-glow: 0 0 20px -3px rgba(139, 92, 246, 0.35);
+  /* Stark Minimalist Accents (replacing colored tints) */
+  --violet-primary: #ffffff;
+  --violet-hover: #e4e4e7;
+  --violet-light: #d4d4d8;
+  --violet-dim: #a1a1aa;
+  --violet-soft: rgba(255, 255, 255, 0.1);
+  --violet-subtle: rgba(255, 255, 255, 0.05);
+  --violet-glow: 0 0 16px -2px rgba(255, 255, 255, 0.2);
 
-  /* Text Colors */
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-tertiary: #64748b;
-  --text-muted: #475569;
+  /* High-Contrast Typography */
+  --text-primary: #ffffff;
+  --text-secondary: #a1a1aa;
+  --text-tertiary: #71717a;
+  --text-muted: #52525b;
 
-  /* Priority & Status Colors */
-  --priority-high: #f43f5e;
-  --priority-high-bg: rgba(244, 63, 94, 0.12);
-  --priority-high-border: rgba(244, 63, 94, 0.3);
+  /* Priority & Status Levels - Sleek Grayscale Contrast */
+  --priority-high: #ffffff;
+  --priority-high-bg: rgba(255, 255, 255, 0.15);
+  --priority-high-border: rgba(255, 255, 255, 0.45);
 
-  --priority-med: #f59e0b;
-  --priority-med-bg: rgba(245, 158, 11, 0.12);
-  --priority-med-border: rgba(245, 158, 11, 0.3);
+  --priority-med: #d4d4d8;
+  --priority-med-bg: rgba(212, 212, 216, 0.09);
+  --priority-med-border: rgba(212, 212, 216, 0.28);
 
-  --priority-low: #10b981;
-  --priority-low-bg: rgba(16, 185, 129, 0.12);
-  --priority-low-border: rgba(16, 185, 129, 0.3);
+  --priority-low: #a1a1aa;
+  --priority-low-bg: rgba(161, 161, 170, 0.07);
+  --priority-low-border: rgba(161, 161, 170, 0.2);
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 10px 25px -4px rgba(0, 0, 0, 0.5);
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 10px 25px -4px rgba(0, 0, 0, 0.85);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.5);
 
   /* Border Radii */
   --radius-xs: 4px;
@@ -105,7 +105,7 @@ html, body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--violet-primary);
+  background: #ffffff;
 }
 
 button {
