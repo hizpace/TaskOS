@@ -331,9 +331,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    className={`priority-select-btn priority-select-btn--${p} ${
-                      isSelected ? 'priority-select-btn--active' : ''
-                    }`}
+                    className={`priority-select-btn priority-select-btn--${p} ${isSelected ? 'priority-select-btn--active' : ''
+                      }`}
                     onClick={() => setPriority(p)}
                   >
                     <span className="priority-select-dot" aria-hidden="true" />

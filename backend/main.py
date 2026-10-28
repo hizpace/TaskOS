@@ -307,6 +307,11 @@ def get_subjects():
 @app.post("/api/subjects", response_model=Subject, tags=["Subjects"], summary="Add an enrolled subject", status_code=status.HTTP_201_CREATED)
 def create_subject(subject_input: SubjectBase):
     """Add a new enrolled subject."""
+    if database.get_subject_by_id(subject_input.id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Subject with ID '{subject_input.id}' already exists.",
+        )
     return database.insert_subject(subject_input.model_dump())
 
 

@@ -109,7 +109,7 @@ def seed_data(conn: sqlite3.Connection):
         ('phys150', 'PHYS 150', 'Modern Electromagnetism', 'Prof. David Chen', 3, '#71717a', 'Physics Lecture Hall A', 55),
     ]
     cursor.executemany(
-        "INSERT INTO subjects (id, code, name, instructor, credits, color, room, semesterProgress) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR IGNORE INTO subjects (id, code, name, instructor, credits, color, room, semesterProgress) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         initial_subjects
     )
 
@@ -125,7 +125,7 @@ def seed_data(conn: sqlite3.Connection):
         ('task-8', 'Annotate IEEE spectrum article for ethics seminar', 'eng210', 'low', '12:00 PM', '2026-10-24', 0, 1, 'reading', 40),
     ]
     cursor.executemany(
-        "INSERT INTO tasks (id, title, subjectId, priority, dueTime, dueDate, isToday, completed, type, estimatedMinutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR IGNORE INTO tasks (id, title, subjectId, priority, dueTime, dueDate, isToday, completed, type, estimatedMinutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         initial_tasks
     )
 
@@ -137,13 +137,13 @@ def seed_data(conn: sqlite3.Connection):
         ('dead-4', 'Technical Whitepaper Final Draft', 'eng210', 'Nov 06', '11:59 PM', 11, '30% of Grade', 'paper'),
     ]
     cursor.executemany(
-        "INSERT INTO deadlines (id, title, subjectId, dueDate, dueTime, daysRemaining, weight, type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR IGNORE INTO deadlines (id, title, subjectId, dueDate, dueTime, daysRemaining, weight, type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         initial_deadlines
     )
 
     # Initial daily review
     cursor.execute("""
-        INSERT INTO daily_reviews (date, reflectionText, focusScore, deepFocusHours, streakDays, onTimeRate, updatedAt)
+        INSERT OR IGNORE INTO daily_reviews (date, reflectionText, focusScore, deepFocusHours, streakDays, onTimeRate, updatedAt)
         VALUES (?, ?, ?, ?, ?, ?, ?)
     """, (
         '2026-10-26',
