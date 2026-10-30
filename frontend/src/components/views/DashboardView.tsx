@@ -1,9 +1,7 @@
 import type React from 'react';
 import type { Task, Subject, Deadline } from '../../types';
-import { SummaryRow } from '../SummaryRow';
 import { TodaysFocus } from '../TodaysFocus';
 import { UpcomingDeadlines } from '../UpcomingDeadlines';
-import { WeeklyProgressCard } from '../WeeklyProgressCard';
 
 interface DashboardViewProps {
   tasks: Task[];
@@ -20,59 +18,63 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   deadlines,
   onToggleTask,
   onNavigateToTasks,
-  onNavigateToDeadlines,
 }) => {
-  const todaysRemaining = tasks.filter((t) => t.isToday && !t.completed).length;
+  const pending = tasks.filter((t) => !t.completed).length;
+  const todayCount = tasks.filter((t) => t.isToday && !t.completed).length;
+
+  // Format today's date as YYYY.MM.DD
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+  const dayStr = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()];
 
   return (
     <div className="dashboard-view">
-      {/* 2. Main Dashboard Greeting */}
-      <section className="dashboard-greeting-hero" aria-labelledby="dashboard-greeting-heading">
-        <div className="greeting-content">
-          <div className="greeting-subtag">
-            <span className="greeting-subtag-pill">Personal &amp; Work</span>
-            <span className="greeting-subtag-time">Daily Overview</span>
-          </div>
-          <h1 id="dashboard-greeting-heading" className="dashboard-greeting-title">
-            Your day, under control.
-          </h1>
-          <p className="dashboard-greeting-desc">
-            Welcome back. You have{' '}
-            <strong className="text-highlight">
-              {todaysRemaining} {todaysRemaining === 1 ? 'task' : 'tasks'} remaining today
-            </strong>{' '}
-            and {deadlines.length} major deliverables approaching in the next 14 days.
-          </p>
-        </div>
-      </section>
+      {/* Retro Status Strip */}
+      <div className="dashboard-status-strip">
+        <span className="status-strip-label">// TODAY</span>
+        <span className="status-strip-divider">·</span>
+        <span className="status-strip-date">{dateStr} · {dayStr}</span>
+        <span className="status-strip-divider">·</span>
+        <span className="status-strip-stat">
+          <span className="status-strip-num">{todayCount}</span> today
+        </span>
+        <span className="status-strip-divider">·</span>
+        <span className="status-strip-stat">
+          <span className="status-strip-num">{pending}</span> pending
+        </span>
+        {deadlines.length > 0 && (
+          <>
+            <span className="status-strip-divider">·</span>
+            <span className="status-strip-stat status-strip-stat--urgent">
+              <span className="status-strip-num">{deadlines.length}</span>{' '}
+              {deadlines.length === 1 ? 'deadline' : 'deadlines'}
+            </span>
+          </>
+        )}
+        <button
+          type="button"
+          className="status-strip-link"
+          onClick={onNavigateToTasks}
+        >
+          all tasks →
+        </button>
+      </div>
 
-      {/* 3. Summary row with 4 cards */}
-      <SummaryRow
-        tasks={tasks}
-        deadlines={deadlines}
-        onNavigateToTasks={onNavigateToTasks}
-        onNavigateToDeadlines={onNavigateToDeadlines}
-      />
-
-      {/* Main Grid: Today's Focus on Left, Weekly Progress & Deadlines on Right */}
+      {/* Main Two-Column Layout */}
       <div className="dashboard-grid">
+        {/* Left: Today's Focus (full task list) */}
         <div className="dashboard-col-main">
-          {/* 4. Today's Focus */}
           <TodaysFocus
             tasks={tasks}
             onToggleTask={onToggleTask}
           />
         </div>
 
+        {/* Right: Upcoming Deadlines */}
         <div className="dashboard-col-side">
-          {/* 6. Weekly progress card */}
-          <WeeklyProgressCard tasks={tasks} />
-
-          {/* 5. Upcoming Deadlines */}
           <UpcomingDeadlines
             deadlines={deadlines}
             subjects={subjects}
-            onViewAll={onNavigateToDeadlines}
           />
         </div>
       </div>
