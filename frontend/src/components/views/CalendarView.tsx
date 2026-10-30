@@ -194,7 +194,7 @@ export const CalendarView: React.FC<ActivityViewProps> = ({ tasks }) => {
       {/* Main Heatmap Container */}
       <div className="activity-heatmap-card">
         <div className="heatmap-header">
-          <span className="heatmap-card-title">PRODUCTIVITY HEATMAP (CYAN MATRIX)</span>
+          <span className="heatmap-card-title">PRODUCTIVITY HEATMAP (AMBER MATRIX)</span>
           <span className="heatmap-year-tag">PAST 52 WEEKS</span>
         </div>
 
@@ -246,12 +246,12 @@ export const CalendarView: React.FC<ActivityViewProps> = ({ tasks }) => {
           </div>
         </div>
 
-        {/* Heatmap Footer: Tooltip details & Cyan Legend */}
+        {/* Heatmap Footer: Tooltip details & Amber Legend */}
         <div className="heatmap-footer">
           <div className="heatmap-hover-info">
             {hoveredDay ? (
               <span>
-                <strong style={{ color: '#22d3ee' }}>{hoveredDay.count}</strong>{' '}
+                <strong style={{ color: '#f59e0b' }}>{hoveredDay.count}</strong>{' '}
                 {hoveredDay.count === 1 ? 'task completed' : 'tasks completed'} on{' '}
                 <span style={{ color: '#ffffff' }}>{hoveredDay.formattedDate}</span>
               </span>
