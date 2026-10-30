@@ -31,7 +31,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     <div className="dashboard-view">
       {/* Retro Status Strip */}
       <div className="dashboard-status-strip">
-        <span className="status-strip-label">// TODAY</span>
+        <span className="status-strip-label">TODAY</span>
         <span className="status-strip-divider">·</span>
         <span className="status-strip-date">{dateStr} · {dayStr}</span>
         <span className="status-strip-divider">·</span>

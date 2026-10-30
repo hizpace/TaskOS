@@ -59,7 +59,6 @@ export const UpcomingDeadlines: React.FC<UpcomingDeadlinesProps> = ({
           </div>
           <div>
             <h2 id="upcoming-deadlines-heading" className="section-heading">Upcoming Deadlines</h2>
-            <p className="section-subtext">Major milestones, exams &amp; deliverables</p>
           </div>
         </div>
 

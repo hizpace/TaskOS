@@ -33,15 +33,13 @@
    Header Bar
    ========================================================================== */
 .app-header {
-  height: 68px;
-  padding: 0 40px;
+  height: 40px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(16, 19, 26, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #000000;
   position: sticky;
   top: 0;
   z-index: 40;
@@ -478,45 +476,45 @@
 .dashboard-status-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 0 20px;
+  gap: 12px;
+  padding: 8px 0 20px;
   font-size: 12px;
-  color: var(--text-tertiary);
+  color: #a1a1aa;
   font-family: var(--font-pixel);
   letter-spacing: 0.05em;
   flex-wrap: wrap;
 }
 
 .status-strip-label {
-  color: var(--text-primary);
-  font-size: 13px;
+  color: #ffffff;
+  font-size: 12px;
 }
 
 .status-strip-divider {
-  color: var(--border-accent);
+  color: #52525b;
 }
 
 .status-strip-date {
-  color: var(--text-muted);
+  color: #a1a1aa;
 }
 
 .status-strip-stat {
-  color: var(--text-tertiary);
+  color: #a1a1aa;
 }
 
 .status-strip-stat--urgent {
-  color: var(--violet-dim);
+  color: #ffffff;
 }
 
 .status-strip-num {
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 .status-strip-link {
   margin-left: auto;
   font-size: 11px;
   font-family: var(--font-pixel);
-  color: var(--text-muted);
+  color: #71717a;
   cursor: pointer;
   background: none;
   border: none;
@@ -526,7 +524,7 @@
 }
 
 .status-strip-link:hover {
-  color: var(--text-primary);
+  color: #ffffff;
 }
 
 /* ==========================================================================
