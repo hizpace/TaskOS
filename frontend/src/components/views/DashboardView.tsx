@@ -78,7 +78,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <UpcomingDeadlines
             tasks={tasks}
             subjects={subjects}
-            onToggleTask={onToggleTask}
             onViewAll={onNavigateToDeadlines}
           />
         </div>

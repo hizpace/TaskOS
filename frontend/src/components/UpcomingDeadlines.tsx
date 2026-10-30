@@ -4,7 +4,6 @@ import type { Task, Subject } from '../types';
 interface UpcomingDeadlinesProps {
   tasks: Task[];
   subjects?: Subject[];
-  onToggleTask?: (taskId: string) => void;
   onViewAll?: () => void;
 }
 
@@ -33,7 +32,6 @@ function getDaysRemaining(dueDateStr: string): number {
 export const UpcomingDeadlines: React.FC<UpcomingDeadlinesProps> = ({
   tasks,
   subjects = [],
-  onToggleTask,
   onViewAll,
 }) => {
   const subjectMap = new Map(subjects.map((s) => [s.id, s]));
@@ -115,26 +113,7 @@ export const UpcomingDeadlines: React.FC<UpcomingDeadlinesProps> = ({
 
                 <div className="deadline-main">
                   <div className="deadline-header-row">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      {onToggleTask && (
-                        <label className="task-checkbox-wrapper" htmlFor={`dl-check-${task.id}`} style={{ margin: 0 }}>
-                          <input
-                            id={`dl-check-${task.id}`}
-                            type="checkbox"
-                            className="task-checkbox-input"
-                            checked={task.completed}
-                            onChange={() => onToggleTask(task.id)}
-                            aria-label={`Mark "${task.title}" as complete`}
-                          />
-                          <span className="task-custom-checkbox" aria-hidden="true">
-                            <svg className="task-checkmark-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                          </span>
-                        </label>
-                      )}
-                      <span className="deadline-title">{task.title}</span>
-                    </div>
+                    <span className="deadline-title">{task.title}</span>
 
                     <span
                       className={`deadline-countdown-badge ${
