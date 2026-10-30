@@ -215,8 +215,6 @@ export function App() {
 
           {currentView === 'calendar' && (
             <CalendarView
-              subjects={subjects}
-              deadlines={deadlines}
               tasks={tasks}
             />
           )}

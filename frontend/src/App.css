@@ -1786,118 +1786,279 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 }
 
 /* ==========================================================================
-   Calendar View (CalendarView)
+   Activity View - Cyan Productivity Heatmap
    ========================================================================== */
-.calendar-days-grid {
+.activity-view {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.activity-stats-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
 
-.calendar-day-column {
-  background: var(--bg-surface);
+.activity-stat-card {
+  background: #0a0a0c;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 16px;
+  border-radius: 0px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: 480px;
-}
-
-.calendar-day-column--today {
-  border-color: #ffffff;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, var(--bg-surface) 100%);
-}
-
-.calendar-day-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.calendar-day-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.today-chip {
-  font-size: 11px;
-  font-weight: 700;
-  background: #ffffff;
-  color: #000000;
-  padding: 2px 7px;
-  border-radius: var(--radius-full);
-}
-
-.calendar-deadline-banner {
-  background: var(--priority-med-bg);
-  border: 1px solid var(--priority-med-border);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  display: flex;
-  align-items: center;
   gap: 6px;
 }
 
-.banner-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--priority-med);
-  line-height: 1.2;
+.activity-stat-label {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: #71717a;
+  letter-spacing: 0.08em;
 }
 
-.calendar-slots-list {
+.activity-stat-value {
+  font-family: var(--font-pixel);
+  font-size: 22px;
+  color: #22d3ee;
+  letter-spacing: 0.04em;
+}
+
+.activity-heatmap-card {
+  background: #0a0a0c;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
 }
 
-.calendar-slot-card {
-  background: var(--bg-surface-subtle);
-  border: 1px solid var(--border-subtle);
-  border-left: 3px solid;
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
+.heatmap-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.heatmap-card-title {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: #ffffff;
+  letter-spacing: 0.06em;
+}
+
+.heatmap-year-tag {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: #71717a;
+  letter-spacing: 0.08em;
+}
+
+.heatmap-scroll-container {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.heatmap-months-row {
+  display: flex;
+  height: 20px;
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.heatmap-month-spacer {
+  width: 28px;
+  flex-shrink: 0;
+}
+
+.heatmap-months-labels {
+  position: relative;
+  flex: 1;
+  height: 100%;
+}
+
+.heatmap-month-label {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #71717a;
+  user-select: none;
+}
+
+.heatmap-body {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.heatmap-days-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 28px;
+  flex-shrink: 0;
+}
+
+.heatmap-day-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #52525b;
+  height: 12px;
+  line-height: 12px;
+  user-select: none;
+}
+
+.heatmap-weeks-grid {
+  display: flex;
+  gap: 3px;
+}
+
+.heatmap-week-col {
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.slot-course-badge {
-  font-size: 11px;
-  font-weight: 800;
+.heatmap-cell {
+  width: 12px;
+  height: 12px;
+  border-radius: 0px;
+  transition: transform 120ms ease, outline 120ms ease;
+  cursor: pointer;
+  box-sizing: border-box;
 }
 
-.slot-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
+/* Cyan Heatmap Levels */
+.heatmap-cell--lvl-0 {
+  background: #141416;
+  border: 1px solid #222226;
 }
 
-.slot-time {
-  font-size: 11px;
-  color: var(--text-secondary);
+.heatmap-cell--lvl-1 {
+  background: #083344;
+  border: 1px solid #0e7490;
 }
 
-.slot-room {
-  font-size: 11px;
-  color: var(--text-tertiary);
+.heatmap-cell--lvl-2 {
+  background: #0891b2;
+  border: 1px solid #06b6d4;
 }
 
-.calendar-footer-note {
+.heatmap-cell--lvl-3 {
+  background: #06b6d4;
+  border: 1px solid #22d3ee;
+}
+
+.heatmap-cell--lvl-4 {
+  background: #22d3ee;
+  border: 1px solid #67e8f9;
+  box-shadow: 0 0 6px rgba(34, 211, 238, 0.45);
+}
+
+.heatmap-cell:hover {
+  outline: 2px solid #ffffff;
+  z-index: 10;
+  transform: scale(1.3);
+}
+
+.heatmap-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.heatmap-hover-info {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: #a1a1aa;
+}
+
+.heatmap-legend {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
+}
+
+.legend-text {
+  font-size: 11px;
+  color: #71717a;
+  font-family: var(--font-mono);
+  margin: 0 4px;
+}
+
+.activity-recent-card {
+  background: #0a0a0c;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0px;
+  padding: 20px 24px;
+}
+
+.activity-recent-title {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: #ffffff;
+  letter-spacing: 0.06em;
+  margin-bottom: 14px;
+}
+
+.activity-recent-empty {
+  font-size: 12px;
+  color: #71717a;
+  padding: 16px 0;
+}
+
+.activity-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.activity-recent-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
   background: var(--bg-surface-subtle);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
+  border-radius: 0px;
+}
+
+.activity-recent-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22d3ee;
+  box-shadow: 0 0 6px #22d3ee;
+}
+
+.activity-recent-task-title {
   font-size: 13px;
-  color: var(--text-secondary);
+  font-weight: 500;
+  color: #ffffff;
+  flex: 1;
+}
+
+.activity-recent-date {
+  font-size: 11px;
+  color: #71717a;
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 900px) {
+  .activity-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .activity-stats-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ==========================================================================
