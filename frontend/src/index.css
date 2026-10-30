@@ -1,27 +1,27 @@
 :root {
-  /* Minimalistic Black & White Monochrome Palette */
-  --bg-canvas: #09090b;
-  --bg-sidebar: #050507;
-  --bg-surface: #101012;
-  --bg-surface-elevated: #18181b;
-  --bg-surface-subtle: #0d0d0f;
-  --bg-surface-active: #27272a;
-  --bg-glass: rgba(16, 16, 18, 0.85);
+  /* True Pitch Black Monochrome Palette */
+  --bg-canvas: #000000;
+  --bg-sidebar: #000000;
+  --bg-surface: #0a0a0c;
+  --bg-surface-elevated: #121214;
+  --bg-surface-subtle: #050505;
+  --bg-surface-active: #18181b;
+  --bg-glass: rgba(0, 0, 0, 0.92);
 
-  /* Monochromatic Borders */
-  --border-subtle: #1f1f23;
-  --border-light: #2e2e33;
+  /* Monochromatic Sharp Borders */
+  --border-subtle: #1c1c1f;
+  --border-light: #27272a;
   --border-focus: #ffffff;
-  --border-accent: rgba(255, 255, 255, 0.22);
+  --border-accent: #3f3f46;
 
-  /* Stark Minimalist Accents (replacing colored tints) */
+  /* Stark Contrast Accents */
   --violet-primary: #ffffff;
   --violet-hover: #e4e4e7;
   --violet-light: #d4d4d8;
   --violet-dim: #a1a1aa;
   --violet-soft: rgba(255, 255, 255, 0.1);
   --violet-subtle: rgba(255, 255, 255, 0.05);
-  --violet-glow: 0 0 16px -2px rgba(255, 255, 255, 0.2);
+  --violet-glow: none;
 
   /* High-Contrast Typography */
   --text-primary: #ffffff;
@@ -31,38 +31,39 @@
 
   /* Priority & Status Levels - Sleek Grayscale Contrast */
   --priority-high: #ffffff;
-  --priority-high-bg: rgba(255, 255, 255, 0.15);
-  --priority-high-border: rgba(255, 255, 255, 0.45);
+  --priority-high-bg: rgba(255, 255, 255, 0.12);
+  --priority-high-border: #ffffff;
 
   --priority-med: #d4d4d8;
-  --priority-med-bg: rgba(212, 212, 216, 0.09);
-  --priority-med-border: rgba(212, 212, 216, 0.28);
+  --priority-med-bg: rgba(212, 212, 216, 0.08);
+  --priority-med-border: #71717a;
 
   --priority-low: #a1a1aa;
-  --priority-low-bg: rgba(161, 161, 170, 0.07);
-  --priority-low-border: rgba(161, 161, 170, 0.2);
+  --priority-low-bg: rgba(161, 161, 170, 0.05);
+  --priority-low-border: #3f3f46;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.6);
-  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.7);
-  --shadow-lg: 0 10px 25px -4px rgba(0, 0, 0, 0.85);
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.5);
+  /* Shadows - Minimal/Flat */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-card: none;
 
-  /* Border Radii */
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-full: 9999px;
+  /* Sharp Hardware / Terminal Edges */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-full: 0px;
 
-  /* Typography */
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Typography: Pixel Font for Headings, Monospace for Body/Inputs */
+  --font-pixel: 'Silkscreen', monospace;
   --font-mono: 'JetBrains Mono', Consolas, monospace;
+  --font-sans: 'JetBrains Mono', Consolas, monospace;
 
   /* Transitions */
-  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 120ms ease;
+  --transition-normal: 180ms ease;
 }
 
 *, *::before, *::after {
@@ -75,12 +76,27 @@ html, body {
   height: 100%;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+/* Pixel Typography for Headings, Brand, Badges */
+h1, h2, h3, h4, h5, h6,
+.brand-title,
+.section-heading,
+.view-title,
+.modal-title,
+.stat-value,
+.stat-title,
+.nav-item-label,
+.pixel-text {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.04em;
+  font-weight: 700;
 }
 
 #root {
@@ -91,17 +107,17 @@ html, body {
 
 /* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #000000;
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-light);
-  border-radius: var(--radius-full);
+  border-radius: 0px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -109,7 +125,7 @@ html, body {
 }
 
 button {
-  font-family: inherit;
+  font-family: var(--font-mono);
   cursor: pointer;
   border: none;
   background: transparent;
@@ -117,7 +133,7 @@ button {
 }
 
 input, select, textarea {
-  font-family: inherit;
+  font-family: var(--font-mono);
   color: inherit;
 }
 
