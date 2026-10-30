@@ -1,47 +1,68 @@
 import type React from 'react';
-import type { Deadline, Subject } from '../types';
+import type { Task, Subject } from '../types';
 
 interface UpcomingDeadlinesProps {
-  deadlines: Deadline[];
-  subjects: Subject[];
+  tasks: Task[];
+  subjects?: Subject[];
+  onToggleTask?: (taskId: string) => void;
   onViewAll?: () => void;
 }
 
+function getDaysRemaining(dueDateStr: string): number {
+  if (!dueDateStr) return 0;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const parts = dueDateStr.split('-');
+  let targetDate: Date;
+  if (parts.length === 3) {
+    targetDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+  } else {
+    targetDate = new Date(dueDateStr);
+    if (isNaN(targetDate.getTime())) {
+      targetDate = new Date(`${dueDateStr}, ${today.getFullYear()}`);
+    }
+  }
+
+  if (isNaN(targetDate.getTime())) return 0;
+  targetDate.setHours(0, 0, 0, 0);
+  const diffMs = targetDate.getTime() - today.getTime();
+  return Math.round(diffMs / (1000 * 60 * 60 * 24));
+}
+
 export const UpcomingDeadlines: React.FC<UpcomingDeadlinesProps> = ({
-  deadlines,
-  subjects,
+  tasks,
+  subjects = [],
+  onToggleTask,
   onViewAll,
 }) => {
   const subjectMap = new Map(subjects.map((s) => [s.id, s]));
 
-  const getTypeIcon = (type: Deadline['type']) => {
-    switch (type) {
-      case 'project':
-        return (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
-          </svg>
-        );
-      case 'exam':
-        return (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-          </svg>
-        );
-      case 'paper':
-        return (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-          </svg>
-        );
+  const upcomingTasks = tasks
+    .filter((t) => !t.completed && Boolean(t.dueDate && t.dueDate.trim() !== ''))
+    .map((t) => ({
+      ...t,
+      daysRemaining: getDaysRemaining(t.dueDate!),
+    }))
+    .sort((a, b) => a.daysRemaining - b.daysRemaining);
+
+  const getCountdownText = (days: number) => {
+    if (days < 0) return `${Math.abs(days)}d overdue`;
+    if (days === 0) return 'Due Today';
+    if (days === 1) return 'Due Tomorrow';
+    return `In ${days} days`;
+  };
+
+  const getPriorityLabel = (priority: Task['priority']) => {
+    switch (priority) {
+      case 'high':
+        return 'HIGH';
+      case 'medium':
+        return 'MED';
+      case 'low':
+        return 'LOW';
       default:
-        return (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 14 14" />
-          </svg>
-        );
+        return priority;
     }
   };
 
@@ -75,69 +96,93 @@ export const UpcomingDeadlines: React.FC<UpcomingDeadlinesProps> = ({
       </div>
 
       <div className="deadlines-list">
-        {deadlines.map((deadline) => {
-          const subject = deadline.subjectId ? subjectMap.get(deadline.subjectId) : undefined;
-          const isUrgent = deadline.daysRemaining <= 2;
-          const isUpcoming = deadline.daysRemaining <= 5;
+        {upcomingTasks.length === 0 ? (
+          <div className="deadlines-empty-state">
+            <p className="deadlines-empty-label">[ NO UPCOMING DEADLINES ]</p>
+            <p className="deadlines-empty-desc">Pending tasks with due dates will appear here</p>
+          </div>
+        ) : (
+          upcomingTasks.map((task) => {
+            const subject = task.subjectId ? subjectMap.get(task.subjectId) : undefined;
+            const isUrgent = task.daysRemaining <= 1;
+            const isUpcoming = task.daysRemaining <= 4;
 
-          return (
-            <div key={deadline.id} className="deadline-item">
-              <div className="deadline-left-indicator" style={{ backgroundColor: subject?.color || 'var(--violet-primary)' }} />
-              
-              <div className="deadline-main">
-                <div className="deadline-header-row">
-                  <span className="deadline-title">{deadline.title}</span>
-                  <span
-                    className={`deadline-countdown-badge ${
-                      isUrgent
-                        ? 'deadline-countdown-badge--urgent'
-                        : isUpcoming
-                        ? 'deadline-countdown-badge--upcoming'
-                        : ''
-                    }`}
-                  >
-                    {deadline.daysRemaining === 0
-                      ? 'Due Today'
-                      : deadline.daysRemaining === 1
-                      ? 'Due Tomorrow'
-                      : `In ${deadline.daysRemaining} days`}
-                  </span>
-                </div>
+            return (
+              <div key={task.id} className="deadline-item">
+                <div
+                  className="deadline-left-indicator"
+                  style={{ backgroundColor: subject?.color || 'var(--border-accent)' }}
+                />
 
-                <div className="deadline-meta-row">
-                  {subject && (
+                <div className="deadline-main">
+                  <div className="deadline-header-row">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      {onToggleTask && (
+                        <label className="task-checkbox-wrapper" htmlFor={`dl-check-${task.id}`} style={{ margin: 0 }}>
+                          <input
+                            id={`dl-check-${task.id}`}
+                            type="checkbox"
+                            className="task-checkbox-input"
+                            checked={task.completed}
+                            onChange={() => onToggleTask(task.id)}
+                            aria-label={`Mark "${task.title}" as complete`}
+                          />
+                          <span className="task-custom-checkbox" aria-hidden="true">
+                            <svg className="task-checkmark-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          </span>
+                        </label>
+                      )}
+                      <span className="deadline-title">{task.title}</span>
+                    </div>
+
                     <span
-                      className="subject-badge"
-                      style={{
-                        borderColor: `${subject.color}40`,
-                        backgroundColor: `${subject.color}15`,
-                        color: subject.color,
-                      }}
+                      className={`deadline-countdown-badge ${
+                        isUrgent
+                          ? 'deadline-countdown-badge--urgent'
+                          : isUpcoming
+                          ? 'deadline-countdown-badge--upcoming'
+                          : ''
+                      }`}
                     >
-                      <span className="subject-dot" style={{ backgroundColor: subject.color }} aria-hidden="true" />
-                      {subject.code}
+                      {getCountdownText(task.daysRemaining)}
                     </span>
-                  )}
+                  </div>
 
-                  <span className="deadline-type-tag">
-                    <span className="deadline-type-icon">{getTypeIcon(deadline.type)}</span>
-                    {deadline.type.toUpperCase()}
-                  </span>
+                  <div className="deadline-meta-row">
+                    {subject && (
+                      <span
+                        className="subject-badge"
+                        style={{
+                          borderColor: `${subject.color}40`,
+                          backgroundColor: `${subject.color}15`,
+                          color: subject.color,
+                        }}
+                      >
+                        <span className="subject-dot" style={{ backgroundColor: subject.color }} aria-hidden="true" />
+                        {subject.code}
+                      </span>
+                    )}
 
-                  <span className="deadline-due-date">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect width="18" height="18" x="3" y="4" rx="2" />
-                      <line x1="3" x2="21" y1="10" y2="10" />
-                    </svg>
-                    {deadline.dueDate} {deadline.dueTime ? `at ${deadline.dueTime}` : ''}
-                  </span>
+                    <span className={`priority-badge priority-badge--${task.priority}`}>
+                      <span className="priority-dot" aria-hidden="true" />
+                      {getPriorityLabel(task.priority)}
+                    </span>
 
-                  <span className="deadline-weight-badge">{deadline.weight}</span>
+                    <span className="deadline-due-date">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect width="18" height="18" x="3" y="4" rx="2" />
+                        <line x1="3" x2="21" y1="10" y2="10" />
+                      </svg>
+                      {task.dueDate} {task.dueTime ? `at ${task.dueTime}` : ''}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
     </section>
   );

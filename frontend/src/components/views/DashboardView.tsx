@@ -6,7 +6,7 @@ import { UpcomingDeadlines } from '../UpcomingDeadlines';
 interface DashboardViewProps {
   tasks: Task[];
   subjects?: Subject[];
-  deadlines: Deadline[];
+  deadlines?: Deadline[];
   onToggleTask: (taskId: string) => void;
   onNavigateToTasks: () => void;
   onNavigateToDeadlines: () => void;
@@ -15,12 +15,15 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   tasks,
   subjects = [],
-  deadlines,
   onToggleTask,
   onNavigateToTasks,
+  onNavigateToDeadlines,
 }) => {
   const pending = tasks.filter((t) => !t.completed).length;
   const todayCount = tasks.filter((t) => t.isToday && !t.completed).length;
+  const deadlineTasks = tasks.filter(
+    (t) => !t.completed && Boolean(t.dueDate && t.dueDate.trim() !== '')
+  );
 
   // Format today's date as YYYY.MM.DD
   const now = new Date();
@@ -42,12 +45,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <span className="status-strip-stat">
           <span className="status-strip-num">{pending}</span> pending
         </span>
-        {deadlines.length > 0 && (
+        {deadlineTasks.length > 0 && (
           <>
             <span className="status-strip-divider">·</span>
             <span className="status-strip-stat status-strip-stat--urgent">
-              <span className="status-strip-num">{deadlines.length}</span>{' '}
-              {deadlines.length === 1 ? 'deadline' : 'deadlines'}
+              <span className="status-strip-num">{deadlineTasks.length}</span>{' '}
+              {deadlineTasks.length === 1 ? 'deadline' : 'deadlines'}
             </span>
           </>
         )}
@@ -73,8 +76,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Right: Upcoming Deadlines */}
         <div className="dashboard-col-side">
           <UpcomingDeadlines
-            deadlines={deadlines}
+            tasks={tasks}
             subjects={subjects}
+            onToggleTask={onToggleTask}
+            onViewAll={onNavigateToDeadlines}
           />
         </div>
       </div>
