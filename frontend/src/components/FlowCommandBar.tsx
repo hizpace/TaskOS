@@ -122,43 +122,142 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
     }
   };
 
-  // Helper to parse dates like "tomorrow", "today", "next friday", etc.
+  const MONTH_NAMES_MAP: Record<string, number> = {
+    january: 1, jan: 1,
+    february: 2, feb: 2,
+    march: 3, mar: 3,
+    april: 4, apr: 4,
+    may: 5,
+    june: 6, jun: 6,
+    july: 7, jul: 7,
+    august: 8, aug: 8,
+    september: 9, sep: 9, sept: 9,
+    october: 10, oct: 10,
+    november: 11, nov: 11,
+    december: 12, dec: 12,
+  };
+
+  // Helper to parse dates in ANY natural English format:
+  // - "4th of November 2026", "November 4th 2026", "Nov 4", "4 Nov"
+  // - "tomorrow", "day after tomorrow", "today", "tonight"
+  // - "next Friday", "this Monday", "coming Wednesday"
+  // - "2026-11-04", "04/11/2026"
   const parseDateFromPrompt = (text: string): { dateStr: string; cleanedText: string } => {
     const today = new Date();
     let cleaned = text;
 
-    // Check "tomorrow"
-    if (/\btomorrow\b/i.test(cleaned)) {
+    // 1. "day after tomorrow"
+    const dayAfterTomorrowRegex = /\b(?:due\s+(?:on|by|for)?\s+|on\s+|by\s+|for\s+)?day\s+after\s+tomorrow\b/i;
+    if (dayAfterTomorrowRegex.test(cleaned)) {
+      const target = new Date(today);
+      target.setDate(today.getDate() + 2);
+      const yyyy = target.getFullYear();
+      const mm = String(target.getMonth() + 1).padStart(2, '0');
+      const dd = String(target.getDate()).padStart(2, '0');
+      cleaned = cleaned.replace(dayAfterTomorrowRegex, ' ').trim();
+      return { dateStr: `${yyyy}-${mm}-${dd}`, cleanedText: cleaned };
+    }
+
+    // 2. "tomorrow"
+    const tomorrowRegex = /\b(?:due\s+(?:on|by|for)?\s+|on\s+|by\s+|for\s+)?tomorrow\b/i;
+    if (tomorrowRegex.test(cleaned)) {
       const tomorrow = new Date(today);
       tomorrow.setDate(today.getDate() + 1);
       const yyyy = tomorrow.getFullYear();
       const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
       const dd = String(tomorrow.getDate()).padStart(2, '0');
-      cleaned = cleaned.replace(/\b(due\s+)?tomorrow\b/gi, '').trim();
+      cleaned = cleaned.replace(tomorrowRegex, ' ').trim();
       return { dateStr: `${yyyy}-${mm}-${dd}`, cleanedText: cleaned };
     }
 
-    // Check "today" / "tonight"
-    if (/\b(today|tonight)\b/i.test(cleaned)) {
+    // 3. "today" / "tonight"
+    const todayRegex = /\b(?:due\s+(?:on|by|for)?\s+|on\s+|by\s+|for\s+)?(today|tonight)\b/i;
+    if (todayRegex.test(cleaned)) {
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, '0');
       const dd = String(today.getDate()).padStart(2, '0');
-      cleaned = cleaned.replace(/\b(due\s+)?(today|tonight)\b/gi, '').trim();
+      cleaned = cleaned.replace(todayRegex, ' ').trim();
       return { dateStr: `${yyyy}-${mm}-${dd}`, cleanedText: cleaned };
     }
 
-    // Check explicit YYYY-MM-DD
-    const isoMatch = cleaned.match(/\b\d{4}-\d{2}-\d{2}\b/);
-    if (isoMatch) {
-      cleaned = cleaned.replace(isoMatch[0], '').trim();
-      return { dateStr: isoMatch[0], cleanedText: cleaned };
+    // 4. "4th of November 2026", "4th of November", "4th Nov 2026", "4 November"
+    const dayMonthRegex = /\b(?:due\s+(?:on|by|for)?\s+|on\s+|by\s+|for\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+of)?\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)(?:[,\s]+(\d{4}))?\b/i;
+    const dmyMatch = cleaned.match(dayMonthRegex);
+    if (dmyMatch) {
+      const dayNum = parseInt(dmyMatch[1], 10);
+      const monthStr = dmyMatch[2].toLowerCase();
+      const monthNum = MONTH_NAMES_MAP[monthStr];
+      let yearNum = dmyMatch[3] ? parseInt(dmyMatch[3], 10) : today.getFullYear();
+
+      if (monthNum && dayNum >= 1 && dayNum <= 31) {
+        if (!dmyMatch[3]) {
+          const testDate = new Date(yearNum, monthNum - 1, dayNum);
+          if (testDate < today && (today.getMonth() + 1 > monthNum || (today.getMonth() + 1 === monthNum && today.getDate() > dayNum))) {
+            yearNum += 1;
+          }
+        }
+        const yyyy = yearNum;
+        const mm = String(monthNum).padStart(2, '0');
+        const dd = String(dayNum).padStart(2, '0');
+        cleaned = cleaned.replace(dmyMatch[0], ' ').trim();
+        return { dateStr: `${yyyy}-${mm}-${dd}`, cleanedText: cleaned };
+      }
     }
 
-    // Check weekday (e.g., "due Friday", "on Monday")
+    // 5. "November 4th 2026", "November 4th", "Nov 4, 2026", "Nov 4"
+    const monthDayRegex = /\b(?:due\s+(?:on|by|for)?\s+|on\s+|by\s+|for\s+)?(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)[.,]?\s+(\d{1,2})(?:st|nd|rd|th)?(?:[,\s]+(\d{4}))?\b/i;
+    const mdyMatch = cleaned.match(monthDayRegex);
+    if (mdyMatch) {
+      const monthStr = mdyMatch[1].toLowerCase();
+      const dayNum = parseInt(mdyMatch[2], 10);
+      const monthNum = MONTH_NAMES_MAP[monthStr];
+      let yearNum = mdyMatch[3] ? parseInt(mdyMatch[3], 10) : today.getFullYear();
+
+      if (monthNum && dayNum >= 1 && dayNum <= 31) {
+        if (!mdyMatch[3]) {
+          const testDate = new Date(yearNum, monthNum - 1, dayNum);
+          if (testDate < today && (today.getMonth() + 1 > monthNum || (today.getMonth() + 1 === monthNum && today.getDate() > dayNum))) {
+            yearNum += 1;
+          }
+        }
+        const yyyy = yearNum;
+        const mm = String(monthNum).padStart(2, '0');
+        const dd = String(dayNum).padStart(2, '0');
+        cleaned = cleaned.replace(mdyMatch[0], ' ').trim();
+        return { dateStr: `${yyyy}-${mm}-${dd}`, cleanedText: cleaned };
+      }
+    }
+
+    // 6. Explicit ISO: YYYY-MM-DD
+    const isoRegex = /\b(?:due\s+(?:on|by|for)?\s+|on\s+|by\s+|for\s+)?(\d{4})-(\d{1,2})-(\d{1,2})\b/i;
+    const isoMatch = cleaned.match(isoRegex);
+    if (isoMatch) {
+      const yyyy = isoMatch[1];
+      const mm = String(parseInt(isoMatch[2], 10)).padStart(2, '0');
+      const dd = String(parseInt(isoMatch[3], 10)).padStart(2, '0');
+      cleaned = cleaned.replace(isoMatch[0], ' ').trim();
+      return { dateStr: `${yyyy}-${mm}-${dd}`, cleanedText: cleaned };
+    }
+
+    // 7. Formats like DD/MM/YYYY or MM/DD/YYYY
+    const slashRegex = /\b(?:due\s+(?:on|by|for)?\s+|on\s+|by\s+|for\s+)?(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{4})\b/i;
+    const slashMatch = cleaned.match(slashRegex);
+    if (slashMatch) {
+      const p1 = parseInt(slashMatch[1], 10);
+      const p2 = parseInt(slashMatch[2], 10);
+      const yyyy = slashMatch[3];
+      const mm = p1 > 12 ? p2 : p1;
+      const dd = p1 > 12 ? p1 : p2;
+      cleaned = cleaned.replace(slashMatch[0], ' ').trim();
+      return { dateStr: `${yyyy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`, cleanedText: cleaned };
+    }
+
+    // 8. Weekday: "due Friday", "on Monday", "next Tuesday", "this Wednesday"
     const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
     for (let i = 0; i < days.length; i++) {
-      const regex = new RegExp(`\\b(due\\s+|on\\s+)?${days[i]}\\b`, 'i');
-      if (regex.test(cleaned)) {
+      const regex = new RegExp(`\\b(?:(?:due(?:\\s+(?:on|by|for))?|on|by|for)\\s+)?(?:(?:next|this|coming)\\s+)?${days[i]}\\b`, 'i');
+      const dayMatch = cleaned.match(regex);
+      if (dayMatch) {
         const targetDay = i;
         const currentDay = today.getDay();
         let diff = targetDay - currentDay;
@@ -168,7 +267,7 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
         const yyyy = targetDate.getFullYear();
         const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
         const dd = String(targetDate.getDate()).padStart(2, '0');
-        cleaned = cleaned.replace(regex, '').trim();
+        cleaned = cleaned.replace(dayMatch[0], ' ').trim();
         return { dateStr: `${yyyy}-${mm}-${dd}`, cleanedText: cleaned };
       }
     }
@@ -176,27 +275,68 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
     return { dateStr: '', cleanedText: cleaned };
   };
 
-  // Helper to parse times like "at 5pm", "at 10:30 am", "at 17:00"
+  // Helper to parse times in ANY natural English format:
+  // - "at 5pm", "by 5:30 pm", "5pm", "11:59 pm"
+  // - "at 17:00", "at 5 o'clock", "noon", "midnight"
   const parseTimeFromPrompt = (text: string): { timeStr: string; cleanedText: string } => {
     let cleaned = text;
-    const timeRegex = /\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i;
-    const match = cleaned.match(timeRegex);
 
-    if (match && (match[3] || match[2] || cleaned.toLowerCase().includes('at '))) {
+    // Noon
+    const noonRegex = /\b(?:at\s+|by\s+)?noon\b/i;
+    if (noonRegex.test(cleaned)) {
+      cleaned = cleaned.replace(noonRegex, ' ').trim();
+      return { timeStr: '12:00 PM', cleanedText: cleaned };
+    }
+
+    // Midnight
+    const midnightRegex = /\b(?:at\s+|by\s+)?midnight\b/i;
+    if (midnightRegex.test(cleaned)) {
+      cleaned = cleaned.replace(midnightRegex, ' ').trim();
+      return { timeStr: '11:59 PM', cleanedText: cleaned };
+    }
+
+    // 1. "at 5pm", "by 5:30 pm", "5pm", "11:59 am"
+    const meridianRegex = /\b(?:at\s+|by\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i;
+    const match = cleaned.match(meridianRegex);
+    if (match) {
       let hours = parseInt(match[1], 10);
       const minutes = match[2] ? match[2] : '00';
-      const meridian = match[3] ? match[3].toUpperCase() : '';
+      const meridian = match[3].toUpperCase();
 
       if (meridian === 'PM' && hours < 12) hours += 12;
       if (meridian === 'AM' && hours === 12) hours = 0;
 
-      // Format as "5:00 PM"
       const displayHours = hours % 12 || 12;
       const displayMeridian = hours >= 12 ? 'PM' : 'AM';
-      const formattedTime = `${displayHours}:${minutes} ${displayMeridian}`;
+      cleaned = cleaned.replace(match[0], ' ').trim();
+      return { timeStr: `${displayHours}:${minutes} ${displayMeridian}`, cleanedText: cleaned };
+    }
 
-      cleaned = cleaned.replace(match[0], '').trim();
-      return { timeStr: formattedTime, cleanedText: cleaned };
+    // 2. 24-hour time e.g. "at 17:30"
+    const militaryRegex = /\b(?:at\s+|by\s+)(\d{1,2}):(\d{2})\b/i;
+    const milMatch = cleaned.match(militaryRegex);
+    if (milMatch) {
+      let hours = parseInt(milMatch[1], 10);
+      const minutes = milMatch[2];
+      const displayHours = hours % 12 || 12;
+      const displayMeridian = hours >= 12 ? 'PM' : 'AM';
+      cleaned = cleaned.replace(milMatch[0], ' ').trim();
+      return { timeStr: `${displayHours}:${minutes} ${displayMeridian}`, cleanedText: cleaned };
+    }
+
+    // 3. "at 5 o'clock", "at 5 in the evening", "at 10 in the morning"
+    const periodRegex = /\b(?:at\s+|by\s+)?(\d{1,2})\s*(?:o'?clock|\s+in\s+the\s+(morning|afternoon|evening|night))\b/i;
+    const perMatch = cleaned.match(periodRegex);
+    if (perMatch) {
+      let hours = parseInt(perMatch[1], 10);
+      const period = perMatch[2] ? perMatch[2].toLowerCase() : '';
+      if ((period === 'afternoon' || period === 'evening' || period === 'night') && hours < 12) {
+        hours += 12;
+      }
+      const displayHours = hours % 12 || 12;
+      const displayMeridian = hours >= 12 ? 'PM' : 'AM';
+      cleaned = cleaned.replace(perMatch[0], ' ').trim();
+      return { timeStr: `${displayHours}:00 ${displayMeridian}`, cleanedText: cleaned };
     }
 
     return { timeStr: '', cleanedText: cleaned };
@@ -330,33 +470,61 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
     // -------------------------------------------------------------
     // 4. Create / Add Task Commands (or default intent)
     // -------------------------------------------------------------
-    // Extract Priority
+    // Extract Priority (handles high-priority, priority high, urgent, critical, etc.)
     let priority: Priority = 'medium';
     let processed = raw;
 
-    if (/\b(high\s+priority|priority\s+high|urgent)\b/i.test(processed)) {
+    const highRegex = /\b(high[- ]priority|priority[:\s]+(?:is\s+)?high|with\s+high\s+priority|urgent|urgently|critical|top\s+priority|asap)\b/i;
+    const lowRegex = /\b(low[- ]priority|priority[:\s]+(?:is\s+)?low|with\s+low\s+priority|minor|trivial|not\s+urgent)\b/i;
+    const medRegex = /\b(medium[- ]priority|priority[:\s]+(?:is\s+)?medium|normal\s+priority|moderate\s+priority)\b/i;
+
+    if (highRegex.test(processed)) {
       priority = 'high';
-      processed = processed.replace(/\b(high\s+priority|priority\s+high|urgent)\b/gi, '').trim();
-    } else if (/\b(low\s+priority|priority\s+low)\b/i.test(processed)) {
+      processed = processed.replace(highRegex, ' ').trim();
+    } else if (lowRegex.test(processed)) {
       priority = 'low';
-      processed = processed.replace(/\b(low\s+priority|priority\s+low)\b/gi, '').trim();
-    } else if (/\b(medium\s+priority|priority\s+medium)\b/i.test(processed)) {
+      processed = processed.replace(lowRegex, ' ').trim();
+    } else if (medRegex.test(processed)) {
       priority = 'medium';
-      processed = processed.replace(/\b(medium\s+priority|priority\s+medium)\b/gi, '').trim();
+      processed = processed.replace(medRegex, ' ').trim();
     }
 
-    // Extract Date
+    // Extract Date (handles "4th of November 2026", "tomorrow", "Friday", etc.)
     const { dateStr, cleanedText: textAfterDate } = parseDateFromPrompt(processed);
     processed = textAfterDate;
 
-    // Extract Time
+    // Extract Time (handles "at 5pm", "11:59 pm", etc.)
     const { timeStr, cleanedText: textAfterTime } = parseTimeFromPrompt(processed);
     processed = textAfterTime;
 
-    // Clean title prefixes
-    let title = processed
-      .replace(/^(add\s+a\s+new\s+task\s+to|add\s+task\s+to|add\s+task|create\s+a\s+task\s+to|create\s+task|new\s+task|remind\s+me\s+to|schedule)/i, '')
-      .replace(/^[\s,;:-]+/, '')
+    // Extract Title with intelligent natural language handling
+    let title = '';
+
+    // A. Explicit quotes: e.g. named "assignment" or "Review Architecture"
+    const quoteMatch = processed.match(/["'“]([^"'“”]+)["'”]/);
+    if (quoteMatch && quoteMatch[1].trim()) {
+      title = quoteMatch[1].trim();
+    } else {
+      // B. Phrasing with "named ...", "called ...", "titled ..."
+      const namedMatch = processed.match(/\b(?:named|called|titled)\s+(.+)$/i);
+      if (namedMatch && namedMatch[1].trim()) {
+        title = namedMatch[1].trim();
+      } else {
+        // C. Standard natural language stripping
+        title = processed
+          .replace(/^(can\s+you\s+)?(please\s+)?(add|create|make|schedule|put|insert|set)(\s+up)?(\s+a\s+new|\s+a|\s+an)?\s+task(\s+(to|for|named|called|titled))?/i, '')
+          .replace(/^(a|an)?\s*(new\s+)?task(\s+(to|for|named|called|titled))?/i, '')
+          .replace(/^(remind\s+me\s+to|schedule(\s+a)?|i\s+need\s+to|i\s+have\s+to)\s+/i, '')
+          .replace(/^task:\s*/i, '')
+          .trim();
+      }
+    }
+
+    // Clean any dangling prepositions/connectors left at the end of the title (e.g. "Assignment due", "Assignment by", "Assignment on")
+    title = title
+      .replace(/\b(due\s+(on|by|at|for)?|due|by|on|for|at|with|scheduled\s+for|deadline)\s*$/i, '')
+      .replace(/^[:\s,;'"“”-]+/, '')
+      .replace(/[:\s,;'"“”\.-]+$/, '')
       .trim();
 
     // Capitalize first letter
@@ -518,11 +686,11 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
               <span className="flow-suggestions-label">TRY SPEAKING OR CLICKING:</span>
               <div className="flow-suggestions-list">
                 {[
-                  'Add high priority task Review Architecture due tomorrow at 5pm',
+                  'Assignment due 4th of November 2026',
+                  'High priority task Review Architecture due tomorrow at 5pm',
                   'Add task Prepare presentation due Friday',
                   'Complete task Solve DS',
                   'Go to Activity',
-                  'Go to Dashboard',
                 ].map((sample, idx) => (
                   <button
                     key={idx}
