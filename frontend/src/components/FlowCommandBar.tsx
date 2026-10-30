@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { Task, NavView, Priority } from '../types';
+import { api } from '../services/api';
 
 interface FlowCommandBarProps {
   tasks: Task[];
@@ -13,7 +14,23 @@ interface FlowCommandBarProps {
 interface ActionResult {
   success: boolean;
   message: string;
+  engine?: 'gemini' | 'local';
 }
+
+const MONTH_NAMES_MAP: Record<string, number> = {
+  january: 1, jan: 1,
+  february: 2, feb: 2,
+  march: 3, mar: 3,
+  april: 4, apr: 4,
+  may: 5,
+  june: 6, jun: 6,
+  july: 7, jul: 7,
+  august: 8, aug: 8,
+  september: 9, sep: 9, sept: 9,
+  october: 10, oct: 10,
+  november: 11, nov: 11,
+  december: 12, dec: 12,
+};
 
 export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
   tasks,
@@ -25,9 +42,24 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [isListening, setIsListening] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [lastResult, setLastResult] = useState<ActionResult | null>(null);
+  const [geminiKey, setGeminiKey] = useState<string>(() => localStorage.getItem('flow_gemini_api_key') || '');
+  const [showKeySettings, setShowKeySettings] = useState(false);
+
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
+
+  // Save API key
+  const handleSaveApiKey = (key: string) => {
+    setGeminiKey(key);
+    if (key.trim()) {
+      localStorage.setItem('flow_gemini_api_key', key.trim());
+    } else {
+      localStorage.removeItem('flow_gemini_api_key');
+    }
+    setShowKeySettings(false);
+  };
 
   // Global Ctrl+K / Cmd+K shortcut to open
   useEffect(() => {
@@ -122,26 +154,7 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
     }
   };
 
-  const MONTH_NAMES_MAP: Record<string, number> = {
-    january: 1, jan: 1,
-    february: 2, feb: 2,
-    march: 3, mar: 3,
-    april: 4, apr: 4,
-    may: 5,
-    june: 6, jun: 6,
-    july: 7, jul: 7,
-    august: 8, aug: 8,
-    september: 9, sep: 9, sept: 9,
-    october: 10, oct: 10,
-    november: 11, nov: 11,
-    december: 12, dec: 12,
-  };
-
-  // Helper to parse dates in ANY natural English format:
-  // - "4th of November 2026", "November 4th 2026", "Nov 4", "4 Nov"
-  // - "tomorrow", "day after tomorrow", "today", "tonight"
-  // - "next Friday", "this Monday", "coming Wednesday"
-  // - "2026-11-04", "04/11/2026"
+  // Helper to parse dates in natural English
   const parseDateFromPrompt = (text: string): { dateStr: string; cleanedText: string } => {
     const today = new Date();
     let cleaned = text;
@@ -261,7 +274,7 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
         const targetDay = i;
         const currentDay = today.getDay();
         let diff = targetDay - currentDay;
-        if (diff <= 0) diff += 7; // next occurrence
+        if (diff <= 0) diff += 7;
         const targetDate = new Date(today);
         targetDate.setDate(today.getDate() + diff);
         const yyyy = targetDate.getFullYear();
@@ -275,27 +288,22 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
     return { dateStr: '', cleanedText: cleaned };
   };
 
-  // Helper to parse times in ANY natural English format:
-  // - "at 5pm", "by 5:30 pm", "5pm", "11:59 pm"
-  // - "at 17:00", "at 5 o'clock", "noon", "midnight"
+  // Helper to parse times
   const parseTimeFromPrompt = (text: string): { timeStr: string; cleanedText: string } => {
     let cleaned = text;
 
-    // Noon
     const noonRegex = /\b(?:at\s+|by\s+)?noon\b/i;
     if (noonRegex.test(cleaned)) {
       cleaned = cleaned.replace(noonRegex, ' ').trim();
       return { timeStr: '12:00 PM', cleanedText: cleaned };
     }
 
-    // Midnight
     const midnightRegex = /\b(?:at\s+|by\s+)?midnight\b/i;
     if (midnightRegex.test(cleaned)) {
       cleaned = cleaned.replace(midnightRegex, ' ').trim();
       return { timeStr: '11:59 PM', cleanedText: cleaned };
     }
 
-    // 1. "at 5pm", "by 5:30 pm", "5pm", "11:59 am"
     const meridianRegex = /\b(?:at\s+|by\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i;
     const match = cleaned.match(meridianRegex);
     if (match) {
@@ -312,7 +320,6 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       return { timeStr: `${displayHours}:${minutes} ${displayMeridian}`, cleanedText: cleaned };
     }
 
-    // 2. 24-hour time e.g. "at 17:30"
     const militaryRegex = /\b(?:at\s+|by\s+)(\d{1,2}):(\d{2})\b/i;
     const milMatch = cleaned.match(militaryRegex);
     if (milMatch) {
@@ -324,7 +331,6 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       return { timeStr: `${displayHours}:${minutes} ${displayMeridian}`, cleanedText: cleaned };
     }
 
-    // 3. "at 5 o'clock", "at 5 in the evening", "at 10 in the morning"
     const periodRegex = /\b(?:at\s+|by\s+)?(\d{1,2})\s*(?:o'?clock|\s+in\s+the\s+(morning|afternoon|evening|night))\b/i;
     const perMatch = cleaned.match(periodRegex);
     if (perMatch) {
@@ -342,16 +348,11 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
     return { timeStr: '', cleanedText: cleaned };
   };
 
-  // Core Natural Language Prompt Interpreter
-  const executePrompt = async () => {
-    const raw = prompt.trim();
-    if (!raw) return;
-
+  // Local Fast NLP Engine (Zero network, instant execution)
+  const executeLocalNLP = async (raw: string): Promise<ActionResult> => {
     const lower = raw.toLowerCase();
 
-    // -------------------------------------------------------------
     // 1. Navigation Commands
-    // -------------------------------------------------------------
     if (
       lower.includes('go to activity') ||
       lower.includes('show activity') ||
@@ -361,9 +362,7 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       lower.includes('heatmap')
     ) {
       onNavigate('calendar');
-      setLastResult({ success: true, message: 'Switched to Activity Heatmap view' });
-      setPrompt('');
-      return;
+      return { success: true, message: 'Switched to Activity Heatmap view' };
     }
 
     if (
@@ -374,9 +373,7 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       lower.includes('my tasks')
     ) {
       onNavigate('tasks');
-      setLastResult({ success: true, message: 'Switched to Tasks view' });
-      setPrompt('');
-      return;
+      return { success: true, message: 'Switched to Tasks view' };
     }
 
     if (
@@ -386,14 +383,10 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       lower.includes('home')
     ) {
       onNavigate('dashboard');
-      setLastResult({ success: true, message: 'Switched to Dashboard view' });
-      setPrompt('');
-      return;
+      return { success: true, message: 'Switched to Dashboard view' };
     }
 
-    // -------------------------------------------------------------
     // 2. Complete / Check Off Task Commands
-    // -------------------------------------------------------------
     if (
       lower.startsWith('complete') ||
       lower.startsWith('finish') ||
@@ -402,8 +395,7 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       lower.includes('mark as done') ||
       lower.includes('mark as completed')
     ) {
-      // Extract target query
-      let targetQuery = raw
+      const targetQuery = raw
         .replace(/^complete(\s+task)?/i, '')
         .replace(/^finish(\s+task)?/i, '')
         .replace(/^done\s+with(\s+task)?/i, '')
@@ -420,26 +412,15 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
 
       if (matched) {
         await onToggleTask(matched.id);
-        setLastResult({
-          success: true,
-          message: `Updated status for task: "${matched.title}"`,
-        });
-        setPrompt('');
-        return;
+        return { success: true, message: `Marked "${matched.title}" as completed` };
       } else {
-        setLastResult({
-          success: false,
-          message: `Could not find task matching "${targetQuery}"`,
-        });
-        return;
+        return { success: false, message: `Could not find task matching "${targetQuery}"` };
       }
     }
 
-    // -------------------------------------------------------------
     // 3. Delete / Remove Task Commands
-    // -------------------------------------------------------------
     if (lower.startsWith('delete') || lower.startsWith('remove')) {
-      let targetQuery = raw
+      const targetQuery = raw
         .replace(/^delete(\s+task)?/i, '')
         .replace(/^remove(\s+task)?/i, '')
         .trim();
@@ -452,25 +433,13 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
 
       if (matched) {
         await onDeleteTask(matched.id);
-        setLastResult({
-          success: true,
-          message: `Deleted task: "${matched.title}"`,
-        });
-        setPrompt('');
-        return;
+        return { success: true, message: `Deleted task: "${matched.title}"` };
       } else {
-        setLastResult({
-          success: false,
-          message: `Could not find task matching "${targetQuery}" to delete`,
-        });
-        return;
+        return { success: false, message: `Could not find task matching "${targetQuery}" to delete` };
       }
     }
 
-    // -------------------------------------------------------------
-    // 4. Create / Add Task Commands (or default intent)
-    // -------------------------------------------------------------
-    // Extract Priority (handles high-priority, priority high, urgent, critical, etc.)
+    // 4. Create / Add Task Commands (Default Intent)
     let priority: Priority = 'medium';
     let processed = raw;
 
@@ -489,28 +458,21 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       processed = processed.replace(medRegex, ' ').trim();
     }
 
-    // Extract Date (handles "4th of November 2026", "tomorrow", "Friday", etc.)
     const { dateStr, cleanedText: textAfterDate } = parseDateFromPrompt(processed);
     processed = textAfterDate;
 
-    // Extract Time (handles "at 5pm", "11:59 pm", etc.)
     const { timeStr, cleanedText: textAfterTime } = parseTimeFromPrompt(processed);
     processed = textAfterTime;
 
-    // Extract Title with intelligent natural language handling
     let title = '';
-
-    // A. Explicit quotes: e.g. named "assignment" or "Review Architecture"
     const quoteMatch = processed.match(/["'“]([^"'“”]+)["'”]/);
     if (quoteMatch && quoteMatch[1].trim()) {
       title = quoteMatch[1].trim();
     } else {
-      // B. Phrasing with "named ...", "called ...", "titled ..."
       const namedMatch = processed.match(/\b(?:named|called|titled)\s+(.+)$/i);
       if (namedMatch && namedMatch[1].trim()) {
         title = namedMatch[1].trim();
       } else {
-        // C. Standard natural language stripping
         title = processed
           .replace(/^(can\s+you\s+)?(please\s+)?(add|create|make|schedule|put|insert|set)(\s+up)?(\s+a\s+new|\s+a|\s+an)?\s+task(\s+(to|for|named|called|titled))?/i, '')
           .replace(/^(a|an)?\s*(new\s+)?task(\s+(to|for|named|called|titled))?/i, '')
@@ -520,27 +482,23 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       }
     }
 
-    // Clean any dangling prepositions/connectors left at the end of the title (e.g. "Assignment due", "Assignment by", "Assignment on")
     title = title
       .replace(/\b(due\s+(on|by|at|for)?|due|by|on|for|at|with|scheduled\s+for|deadline)\s*$/i, '')
       .replace(/^[:\s,;'"“”-]+/, '')
       .replace(/[:\s,;'"“”\.-]+$/, '')
       .trim();
 
-    // Capitalize first letter
     if (title.length > 0) {
       title = title.charAt(0).toUpperCase() + title.slice(1);
     }
 
     if (!title) {
-      setLastResult({
+      return {
         success: false,
-        message: 'Could not extract task title. Try: "Add high priority task Study OS tomorrow at 5pm"',
-      });
-      return;
+        message: 'Could not extract task title. Try stating the task name clearly.',
+      };
     }
 
-    // Determine if due today
     const now = new Date();
     const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const isDueToday = dateStr === todayIso;
@@ -555,11 +513,76 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       type: 'task',
     });
 
-    setLastResult({
+    return {
       success: true,
       message: `Created task: "${title}" [${priority.toUpperCase()}]${dateStr ? ` · Due: ${dateStr}` : ''}${timeStr ? ` ${timeStr}` : ''}`,
-    });
-    setPrompt('');
+    };
+  };
+
+  // Primary Prompt Execution: Hybrid LLM (Gemini) with Instant Local Fallback
+  const executePrompt = async () => {
+    const raw = prompt.trim();
+    if (!raw) return;
+
+    setIsProcessing(true);
+    setLastResult(null);
+
+    // Try AI Engine via Backend First
+    try {
+      const res = await api.interpretFlowPrompt(raw, tasks, geminiKey || undefined);
+      if (res && res.actions && res.actions.length > 0) {
+        // Execute all actions emitted by the LLM
+        for (const action of res.actions) {
+          if (action.type === 'create_task' && action.task) {
+            const todayIso = new Date().toISOString().split('T')[0];
+            const isDueToday = action.task.dueDate === todayIso;
+            await onAddTask({
+              title: action.task.title,
+              priority: action.task.priority,
+              dueDate: action.task.dueDate || '',
+              dueTime: action.task.dueTime || '',
+              isToday: isDueToday,
+              subjectId: 'general',
+              type: 'task',
+            });
+          } else if (action.type === 'complete_task' && action.taskId) {
+            await onToggleTask(action.taskId);
+          } else if (action.type === 'delete_task' && action.taskId) {
+            await onDeleteTask(action.taskId);
+          } else if (action.type === 'navigate' && action.targetView) {
+            onNavigate(action.targetView);
+          }
+        }
+
+        setLastResult({
+          success: true,
+          message: res.message || 'Speech processed by Gemini AI.',
+          engine: 'gemini',
+        });
+        setPrompt('');
+        setIsProcessing(false);
+        return;
+      }
+    } catch (err: any) {
+      console.warn('Backend AI interpreter unavailable, using local NLP parser:', err?.message || err);
+    }
+
+    // Fallback: Run Fast Local Parser
+    try {
+      const localResult = await executeLocalNLP(raw);
+      setLastResult({ ...localResult, engine: 'local' });
+      if (localResult.success) {
+        setPrompt('');
+      }
+    } catch (err: any) {
+      setLastResult({
+        success: false,
+        message: err?.message || 'Failed to process speech command.',
+        engine: 'local',
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -604,7 +627,17 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
                   </svg>
                   <span>WISPR FLOW PROMPT</span>
                 </div>
-                <span className="flow-modal-hint">Speak or type your command</span>
+                <div className="flow-engine-badge">
+                  {geminiKey ? (
+                    <span className="engine-badge--gemini" title="Connected to Gemini Flash LLM">
+                      ⚡ AI ACTIVE
+                    </span>
+                  ) : (
+                    <span className="engine-badge--local" title="Running instant local NLP parser">
+                      ⚙ LOCAL HYBRID
+                    </span>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
@@ -622,7 +655,8 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
                 type="button"
                 className={`flow-mic-btn ${isListening ? 'flow-mic-btn--active' : ''}`}
                 onClick={toggleListening}
-                title={isListening ? 'Stop listening' : 'Start voice dictation (or use Wispr Flow)'}
+                disabled={isProcessing}
+                title={isListening ? 'Stop listening' : 'Start voice dictation (or speak via Wispr Flow)'}
               >
                 {isListening ? (
                   <div className="flow-soundwave">
@@ -643,9 +677,12 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
               <input
                 ref={inputRef}
                 type="text"
+                disabled={isProcessing}
                 className="flow-prompt-input"
                 placeholder={
-                  isListening
+                  isProcessing
+                    ? 'Interpreting speech with AI engine...'
+                    : isListening
                     ? 'Listening... Speak your prompt now...'
                     : 'Dictate with Wispr Flow or type... (Press Enter to execute)'
                 }
@@ -659,12 +696,17 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
                   type="button"
                   className="flow-submit-btn"
                   onClick={executePrompt}
+                  disabled={isProcessing}
                   aria-label="Execute prompt"
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                    <polyline points="12 5 19 12 12 19" />
-                  </svg>
+                  {isProcessing ? (
+                    <span className="flow-spinner" />
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                      <polyline points="12 5 19 12 12 19" />
+                    </svg>
+                  )}
                 </button>
               )}
             </div>
@@ -677,6 +719,7 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
                 }`}
               >
                 <span className="flow-result-icon">{lastResult.success ? '✓' : '⚠'}</span>
+                <span className="flow-result-tag">[{lastResult.engine === 'gemini' ? 'AI' : 'LOCAL'}]</span>
                 <span className="flow-result-text">{lastResult.message}</span>
               </div>
             )}
@@ -688,7 +731,7 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
                 {[
                   'Assignment due 4th of November 2026',
                   'High priority task Review Architecture due tomorrow at 5pm',
-                  'Add task Prepare presentation due Friday',
+                  'Finish slide deck urgent by Friday 11:59 pm',
                   'Complete task Solve DS',
                   'Go to Activity',
                 ].map((sample, idx) => (
@@ -707,9 +750,49 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
               </div>
             </div>
 
-            {/* Footer tips */}
+            {/* Optional Gemini API Key Drawer */}
+            {showKeySettings && (
+              <div className="flow-key-drawer">
+                <span className="flow-key-label">Google Gemini API Key (Optional for AI Engine):</span>
+                <div className="flow-key-input-row">
+                  <input
+                    type="password"
+                    defaultValue={geminiKey}
+                    placeholder="AIzaSy..."
+                    className="flow-key-input"
+                    id="gemini-key-input"
+                  />
+                  <button
+                    type="button"
+                    className="flow-key-save-btn"
+                    onClick={() => {
+                      const input = document.getElementById('gemini-key-input') as HTMLInputElement;
+                      handleSaveApiKey(input?.value || '');
+                    }}
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    className="flow-key-cancel-btn"
+                    onClick={() => setShowKeySettings(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Footer tips & Engine Selector */}
             <div className="flow-modal-footer">
-              <span>Tip: Press your <strong>Wispr Flow</strong> hotkey anytime with the prompt focused to dictate at 3x speed.</span>
+              <span>Tip: Speak with <strong>Wispr Flow</strong> into the prompt bar.</span>
+              <button
+                type="button"
+                className="flow-engine-toggle-btn"
+                onClick={() => setShowKeySettings(!showKeySettings)}
+              >
+                {geminiKey ? '⚙ Key Configured' : '⚡ Connect Gemini Key'}
+              </button>
             </div>
           </div>
         </div>
@@ -717,4 +800,3 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
     </>
   );
 };
-

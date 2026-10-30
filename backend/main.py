@@ -8,9 +8,15 @@ and endpoints for Tasks, Subjects, Deadlines, Daily Reviews, and Analytics.
 
 from contextlib import asynccontextmanager
 from enum import Enum
+import json
+import os
 from typing import Any, Dict, List, Optional
 import uuid
 from datetime import datetime
+import httpx
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -209,6 +215,44 @@ class DailyReviewInput(BaseModel):
 
 class DailyReview(DailyReviewInput):
     updatedAt: str
+
+
+# --- Wispr Flow AI Schemas ---
+class FlowTaskContext(BaseModel):
+    id: str
+    title: str
+    completed: bool = False
+    priority: Optional[str] = "medium"
+    dueDate: Optional[str] = ""
+
+
+class FlowInterpretRequest(BaseModel):
+    prompt: str
+    today: Optional[str] = None
+    tasks: Optional[List[FlowTaskContext]] = []
+    apiKey: Optional[str] = None
+
+
+class FlowActionTask(BaseModel):
+    title: str
+    priority: str = "medium"
+    dueDate: Optional[str] = ""
+    dueTime: Optional[str] = ""
+
+
+class FlowAction(BaseModel):
+    type: str  # 'create_task' | 'complete_task' | 'delete_task' | 'navigate'
+    task: Optional[FlowActionTask] = None
+    taskId: Optional[str] = None
+    taskTitle: Optional[str] = None
+    targetView: Optional[str] = None
+    summary: str
+
+
+class FlowInterpretResponse(BaseModel):
+    actions: List[FlowAction] = []
+    message: str
+    engine: str = "gemini-1.5-flash"
 
 
 # ------------------------------------------------------------------------------
@@ -421,6 +465,116 @@ def save_daily_review(review_input: DailyReviewInput):
 def get_summary():
     """Retrieve live aggregated summary statistics."""
     return database.get_summary_stats()
+
+
+# --- Wispr Flow AI Engine Endpoint ---
+@app.post("/api/flow/interpret", response_model=FlowInterpretResponse, tags=["Flow AI"], summary="Interpret speech prompt with Gemini AI")
+async def interpret_flow_prompt(req: FlowInterpretRequest):
+    """Interprets arbitrary natural language speech using Gemini 1.5 Flash structured tool calling."""
+    api_key = req.apiKey or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No Gemini API key configured. Fallback to local NLP parser.",
+        )
+
+    today_str = req.today or datetime.now().strftime("%Y-%m-%d")
+    weekday_str = datetime.now().strftime("%A")
+
+    tasks_context = [
+        {
+            "id": t.id,
+            "title": t.title,
+            "completed": t.completed,
+            "priority": t.priority,
+            "dueDate": t.dueDate,
+        }
+        for t in (req.tasks or [])
+    ]
+
+    system_prompt = f"""You are the voice command engine for TaskOS (SemOS).
+The user is speaking natural language commands via Wispr Flow.
+Your job is to parse their speech and output a valid JSON response containing actions to execute.
+
+Current Date: {today_str} ({weekday_str}).
+Existing Tasks in TaskOS:
+{json.dumps(tasks_context, indent=2)}
+
+ACTIONS:
+1. "create_task": User wants to add a task.
+   - title: Clean, concise task title without dates/times/priority keywords.
+   - priority: "high", "medium", or "low" (if not specified, default to "medium").
+   - dueDate: "YYYY-MM-DD" if a date was mentioned, otherwise "".
+   - dueTime: e.g. "5:00 PM" if a time was mentioned, otherwise "".
+2. "complete_task": User finished, completed, checked off, or did a task. Match to the closest taskId from existing tasks.
+3. "delete_task": User wants to remove/delete a task. Match to taskId from existing tasks.
+4. "navigate": User wants to go to a view: targetView must be one of "dashboard", "tasks", or "calendar" (which is Activity).
+
+MULTI-COMMANDS: If the user says multiple commands in one phrase (e.g. "finish Gym and add math lab for tomorrow"), return ALL actions in the actions array.
+
+CRITICAL: Output ONLY valid JSON matching this schema:
+{{
+  "actions": [
+    {{
+      "type": "create_task" | "complete_task" | "delete_task" | "navigate",
+      "task": {{
+        "title": "Clean Task Title",
+        "priority": "high" | "medium" | "low",
+        "dueDate": "YYYY-MM-DD",
+        "dueTime": "5:00 PM"
+      }},
+      "taskId": "task-id-if-completing-or-deleting",
+      "taskTitle": "task-title-if-completing-or-deleting",
+      "targetView": "dashboard" | "tasks" | "calendar",
+      "summary": "Brief 1-line confirmation"
+    }}
+  ],
+  "message": "Friendly confirmation message"
+}}"""
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
+    payload = {
+        "contents": [
+            {
+                "parts": [
+                    {"text": f"{system_prompt}\n\nUser Speech: \"{req.prompt}\""}
+                ]
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.1,
+            "responseMimeType": "application/json"
+        }
+    }
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        try:
+            resp = await client.post(url, json=payload)
+            if resp.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f"Gemini API returned status {resp.status_code}: {resp.text}"
+                )
+
+            data = resp.json()
+            raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = json.loads(raw_text)
+
+            actions = parsed.get("actions", [])
+            message = parsed.get("message", "Processed speech command successfully.")
+
+            return FlowInterpretResponse(
+                actions=actions,
+                message=message,
+                engine="gemini-1.5-flash"
+            )
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to parse LLM response: {str(e)}"
+            )
 
 
 # ------------------------------------------------------------------------------

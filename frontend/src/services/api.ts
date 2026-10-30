@@ -155,4 +155,48 @@ export const api = {
       }),
     });
   },
+
+  /**
+   * Interpret natural language speech prompt with backend LLM (Gemini)
+   */
+  async interpretFlowPrompt(
+    prompt: string,
+    tasks: Task[],
+    apiKey?: string
+  ): Promise<{
+    actions: Array<{
+      type: 'create_task' | 'complete_task' | 'delete_task' | 'navigate';
+      task?: {
+        title: string;
+        priority: 'high' | 'medium' | 'low';
+        dueDate?: string;
+        dueTime?: string;
+      };
+      taskId?: string;
+      taskTitle?: string;
+      targetView?: 'dashboard' | 'tasks' | 'calendar';
+      summary: string;
+    }>;
+    message: string;
+    engine: string;
+  }> {
+    const today = new Date().toISOString().split('T')[0];
+    const taskContext = tasks.map((t) => ({
+      id: t.id,
+      title: t.title,
+      completed: t.completed,
+      priority: t.priority,
+      dueDate: t.dueDate || '',
+    }));
+
+    return request('/api/flow/interpret', {
+      method: 'POST',
+      body: JSON.stringify({
+        prompt,
+        today,
+        tasks: taskContext,
+        apiKey: apiKey || undefined,
+      }),
+    });
+  },
 };

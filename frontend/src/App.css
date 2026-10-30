@@ -2740,10 +2740,132 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   font-family: var(--font-mono);
   font-size: 11px;
   color: #71717a;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .flow-modal-footer strong {
   color: #ffffff;
+}
+
+.flow-engine-badge {
+  display: flex;
+  align-items: center;
+}
+
+.engine-badge--gemini {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: #ffffff;
+  background: #18181b;
+  border: 1px solid #ffffff;
+  padding: 2px 6px;
+  letter-spacing: 0.05em;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
+}
+
+.engine-badge--local {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: #a1a1aa;
+  background: #121214;
+  border: 1px solid #333338;
+  padding: 2px 6px;
+  letter-spacing: 0.05em;
+}
+
+.flow-result-tag {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: #ffffff;
+  letter-spacing: 0.05em;
+}
+
+.flow-engine-toggle-btn {
+  background: transparent;
+  border: 1px solid #27272a;
+  color: #a1a1aa;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 3px 7px;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.flow-engine-toggle-btn:hover {
+  color: #ffffff;
+  border-color: #52525b;
+}
+
+.flow-key-drawer {
+  padding: 12px 16px;
+  background: #09090b;
+  border-top: 1px solid #1f1f23;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flow-key-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #a1a1aa;
+}
+
+.flow-key-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.flow-key-input {
+  flex: 1;
+  background: #000000;
+  border: 1px solid #27272a;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px 10px;
+  outline: none;
+}
+
+.flow-key-input:focus {
+  border-color: #52525b;
+}
+
+.flow-key-save-btn {
+  background: #ffffff;
+  border: 1px solid #ffffff;
+  color: #000000;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.flow-key-cancel-btn {
+  background: transparent;
+  border: 1px solid #27272a;
+  color: #71717a;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.flow-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #000000;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: flowSpin 600ms linear infinite;
+  display: inline-block;
+}
+
+@keyframes flowSpin {
+  to { transform: rotate(360deg); }
 }
 
 @media (max-width: 600px) {
