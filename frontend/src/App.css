@@ -479,52 +479,43 @@
   gap: 12px;
   padding: 8px 0 20px;
   font-size: 12px;
-  color: #a1a1aa;
+  color: #ffffff;
   font-family: var(--font-pixel);
   letter-spacing: 0.05em;
   flex-wrap: wrap;
 }
 
-.status-strip-label {
+.status-strip-label,
+.status-strip-date,
+.status-strip-stat,
+.status-strip-stat--urgent,
+.status-strip-num {
   color: #ffffff;
   font-size: 12px;
 }
 
 .status-strip-divider {
-  color: #52525b;
-}
-
-.status-strip-date {
   color: #a1a1aa;
-}
-
-.status-strip-stat {
-  color: #a1a1aa;
-}
-
-.status-strip-stat--urgent {
-  color: #ffffff;
-}
-
-.status-strip-num {
-  color: #ffffff;
 }
 
 .status-strip-link {
   margin-left: auto;
   font-size: 11px;
   font-family: var(--font-pixel);
-  color: #71717a;
+  color: #ffffff;
   cursor: pointer;
   background: none;
   border: none;
   padding: 0;
   letter-spacing: 0.04em;
-  transition: color var(--transition-fast);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.75;
+  transition: opacity var(--transition-fast);
 }
 
 .status-strip-link:hover {
-  color: #ffffff;
+  opacity: 1;
 }
 
 /* ==========================================================================
