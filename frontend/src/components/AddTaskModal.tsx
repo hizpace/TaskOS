@@ -9,6 +9,33 @@ interface AddTaskModalProps {
   taskToEdit?: Task | null;
 }
 
+function to12HourFormat(time24: string): string {
+  if (!time24) return '';
+  const parts = time24.split(':');
+  if (parts.length < 2) return time24;
+  let hour = parseInt(parts[0], 10);
+  const minute = parts[1];
+  if (isNaN(hour)) return time24;
+  const ampm = hour >= 12 ? 'PM' : 'AM';
+  hour = hour % 12;
+  if (hour === 0) hour = 12;
+  return `${hour}:${minute} ${ampm}`;
+}
+
+function to24HourFormat(time12: string): string {
+  if (!time12) return '';
+  const trimmed = time12.trim();
+  if (/^\d{2}:\d{2}$/.test(trimmed)) return trimmed;
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return trimmed;
+  let hour = parseInt(match[1], 10);
+  const minute = match[2];
+  const ampm = match[3]?.toUpperCase();
+  if (ampm === 'PM' && hour < 12) hour += 12;
+  if (ampm === 'AM' && hour === 12) hour = 0;
+  return `${String(hour).padStart(2, '0')}:${minute}`;
+}
+
 export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   isOpen,
   onClose,
@@ -179,6 +206,11 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 className="form-input"
                 value={dueDate}
                 onChange={(e) => handleDateChange(e.target.value)}
+                onClick={(e) => {
+                  try {
+                    e.currentTarget.showPicker();
+                  } catch {}
+                }}
               />
             </div>
 
@@ -186,11 +218,15 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               <label htmlFor="task-time-input" className="form-label">Due Time (optional)</label>
               <input
                 id="task-time-input"
-                type="text"
+                type="time"
                 className="form-input"
-                placeholder="Due time"
-                value={dueTime}
-                onChange={(e) => setDueTime(e.target.value)}
+                value={to24HourFormat(dueTime)}
+                onChange={(e) => setDueTime(to12HourFormat(e.target.value))}
+                onClick={(e) => {
+                  try {
+                    e.currentTarget.showPicker();
+                  } catch {}
+                }}
               />
             </div>
           </div>
