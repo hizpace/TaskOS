@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import type { Task } from '../../types';
 import { TaskItem } from '../TaskItem';
 
-type StatusFilter = 'all' | 'pending' | 'completed' | 'today';
+type StatusFilter = 'all' | 'pending' | 'completed';
 
 interface MyTasksViewProps {
   tasks: Task[];
@@ -11,6 +11,12 @@ interface MyTasksViewProps {
   onEditTask?: (task: Task) => void;
   onOpenAddTask: () => void;
 }
+
+const PRIORITY_ORDER: Record<string, number> = {
+  high: 1,
+  medium: 2,
+  low: 3,
+};
 
 export const MyTasksView: React.FC<MyTasksViewProps> = ({
   tasks,
@@ -24,21 +30,27 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
 
   const filteredTasks = useMemo(() => {
-    return tasks.filter((task) => {
-      // Search filter
-      if (searchQuery.trim() && !task.title.toLowerCase().includes(searchQuery.toLowerCase())) {
-        return false;
-      }
-      // Status filter
-      if (selectedStatus === 'pending' && task.completed) return false;
-      if (selectedStatus === 'completed' && !task.completed) return false;
-      if (selectedStatus === 'today' && !task.isToday) return false;
-      // Priority filter
-      if (selectedPriority !== 'all' && task.priority !== selectedPriority) {
-        return false;
-      }
-      return true;
-    });
+    return tasks
+      .filter((task) => {
+        // Search filter
+        if (searchQuery.trim() && !task.title.toLowerCase().includes(searchQuery.toLowerCase())) {
+          return false;
+        }
+        // Status filter
+        if (selectedStatus === 'pending' && task.completed) return false;
+        if (selectedStatus === 'completed' && !task.completed) return false;
+        // Priority filter
+        if (selectedPriority !== 'all' && task.priority !== selectedPriority) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.completed !== b.completed) {
+          return Number(a.completed) - Number(b.completed);
+        }
+        return (PRIORITY_ORDER[a.priority] || 2) - (PRIORITY_ORDER[b.priority] || 2);
+      });
   }, [tasks, searchQuery, selectedStatus, selectedPriority]);
 
   const pendingCount = tasks.filter((t) => !t.completed).length;
@@ -102,10 +114,9 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             onChange={(e) => setSelectedStatus(e.target.value as StatusFilter)}
             aria-label="Filter by status"
           >
-            <option value="all">All Statuses</option>
-            <option value="pending">Pending Only</option>
-            <option value="completed">Completed Only</option>
-            <option value="today">Today&apos;s Focus Only</option>
+            <option value="all">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
           </select>
 
           {/* Priority Filter */}
@@ -115,7 +126,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             onChange={(e) => setSelectedPriority(e.target.value)}
             aria-label="Filter by priority"
           >
-            <option value="all">All Priorities</option>
+            <option value="all">All Priority</option>
             <option value="high">High Priority</option>
             <option value="medium">Medium Priority</option>
             <option value="low">Low Priority</option>
