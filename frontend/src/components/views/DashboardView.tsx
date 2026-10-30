@@ -27,7 +27,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Format today's date as YYYY.MM.DD
   const now = new Date();
-  const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+  const dateStr = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
   const dayStr = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][now.getDay()];
 
   return (
@@ -36,7 +36,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="dashboard-status-strip">
         <span className="status-strip-label">TODAY</span>
         <span className="status-strip-divider">·</span>
-        <span className="status-strip-date">{dateStr} · {dayStr}</span>
+        <span className="status-strip-date">{dayStr} · {dateStr}</span>
         <span className="status-strip-divider">·</span>
         <span className="status-strip-stat">
           <span className="status-strip-num">{todayCount}</span> today
