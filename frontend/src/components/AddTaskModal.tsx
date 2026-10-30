@@ -34,12 +34,16 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Keep isToday in sync when dueDate changes to today
+  // Keep isToday in sync when dueDate changes
   const handleDateChange = (newDate: string) => {
     setDueDate(newDate);
-    const todayStr = new Date().toISOString().split('T')[0];
-    if (newDate === todayStr || newDate === '2026-10-26') {
+    const now = new Date();
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const isoToday = now.toISOString().split('T')[0];
+    if (!newDate || newDate === localToday || newDate === isoToday) {
       setIsToday(true);
+    } else {
+      setIsToday(false);
     }
   };
 
@@ -98,11 +102,6 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               <h2 id="add-task-title" className="modal-title">
                 {taskToEdit ? 'Edit Task' : 'Create New Task'}
               </h2>
-              <p className="modal-subtitle">
-                {taskToEdit
-                  ? 'Update task details, due date, or priority'
-                  : 'Add a new task to your personal and work list'}
-              </p>
             </div>
           </div>
 
@@ -145,7 +144,9 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 
           {/* Priority selector */}
           <div className="form-group">
-            <label className="form-label">Priority Level</label>
+            <label className="form-label">
+              Priority Level <span className="required-star">*</span>
+            </label>
             <div className="priority-button-group" role="radiogroup" aria-label="Priority level">
               {(['low', 'medium', 'high'] as Priority[]).map((p) => {
                 const isSelected = priority === p;
@@ -192,19 +193,6 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 onChange={(e) => setDueTime(e.target.value)}
               />
             </div>
-          </div>
-
-          {/* Include in today's focus */}
-          <div className="form-group form-group--checkbox">
-            <label className="checkbox-field-label">
-              <input
-                type="checkbox"
-                checked={isToday}
-                onChange={(e) => setIsToday(e.target.checked)}
-                className="form-checkbox"
-              />
-              <span>Include in Today&apos;s Focus</span>
-            </label>
           </div>
 
           {/* Modal Actions */}
