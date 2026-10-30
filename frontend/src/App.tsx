@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { NavView, Task, Subject, Deadline, DailyReview } from './types';
+import type { NavView, Task, Subject, Deadline } from './types';
 import { INITIAL_SUBJECTS, INITIAL_TASKS, INITIAL_DEADLINES } from './data/mockData';
 import { api } from './services/api';
 import { Sidebar } from './components/Sidebar';
@@ -8,7 +8,6 @@ import { AddTaskModal } from './components/AddTaskModal';
 import { DashboardView } from './components/views/DashboardView';
 import { MyTasksView } from './components/views/MyTasksView';
 import { CalendarView } from './components/views/CalendarView';
-import { DailyReviewView } from './components/views/DailyReviewView';
 import { LoadingScreen } from './components/LoadingScreen';
 import './App.css';
 
@@ -18,7 +17,6 @@ export function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>(INITIAL_DEADLINES);
-  const [dailyReview, setDailyReview] = useState<DailyReview | null>(null);
   const [isBackendOnline, setIsBackendOnline] = useState<boolean>(false);
   const [isAddTaskModalOpen, setIsAddTaskModalOpen] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
@@ -35,18 +33,16 @@ export function App() {
 
         if (isOnline) {
           try {
-            const [fetchedTasks, fetchedSubjects, fetchedDeadlines, fetchedReview] = await Promise.all([
+            const [fetchedTasks, fetchedSubjects, fetchedDeadlines] = await Promise.all([
               api.getTasks().catch(() => [] as Task[]),
               api.getSubjects().catch(() => [] as Subject[]),
               api.getDeadlines().catch(() => [] as Deadline[]),
-              api.getDailyReview().catch(() => null),
             ]);
 
             if (ignore) return;
             if (Array.isArray(fetchedTasks)) setTasks(fetchedTasks);
             if (Array.isArray(fetchedSubjects)) setSubjects(fetchedSubjects);
             if (Array.isArray(fetchedDeadlines)) setDeadlines(fetchedDeadlines);
-            if (fetchedReview) setDailyReview(fetchedReview);
           } catch (err) {
             console.error('Failed to load initial data from backend:', err);
           }
@@ -145,21 +141,6 @@ export function App() {
     }
   };
 
-  // Save daily reflection journal to backend
-  const handleSaveDailyReview = async (reflectionText: string) => {
-    if (isBackendOnline) {
-      try {
-        const saved = await api.saveDailyReview({
-          date: '2026-10-26',
-          reflectionText,
-        });
-        setDailyReview(saved);
-      } catch (err) {
-        console.error('Failed to save daily review to backend:', err);
-      }
-    }
-  };
-
   const pendingTasksCount = tasks.filter((t) => !t.completed).length;
   const completedTasksCount = tasks.filter((t) => t.completed).length;
 
@@ -185,6 +166,12 @@ export function App() {
           onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
           completedCount={completedTasksCount}
           backendOnline={isBackendOnline}
+          tasks={tasks}
+          currentView={currentView}
+          onNavigate={(view) => setCurrentView(view)}
+          onAddTask={handleAddTask}
+          onToggleTask={handleToggleTask}
+          onDeleteTask={handleDeleteTask}
         />
 
         {/* Dynamic View Container */}
@@ -219,17 +206,6 @@ export function App() {
           {currentView === 'calendar' && (
             <CalendarView
               tasks={tasks}
-            />
-          )}
-
-          {currentView === 'review' && (
-            <DailyReviewView
-              key={dailyReview?.date || 'default-review'}
-              tasks={tasks}
-              subjects={subjects}
-              onToggleTask={handleToggleTask}
-              reviewData={dailyReview}
-              onSaveReview={handleSaveDailyReview}
             />
           )}
         </main>

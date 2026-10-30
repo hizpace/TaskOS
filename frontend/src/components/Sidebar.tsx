@@ -50,23 +50,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </svg>
       ),
     },
-    {
-      id: 'review',
-      label: 'Daily Review',
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 2v4" />
-          <path d="m4.93 4.93 2.83 2.83" />
-          <path d="M2 12h4" />
-          <path d="m4.93 19.07 2.83-2.83" />
-          <path d="M12 18v4" />
-          <path d="m16.24 16.24 2.83 2.83" />
-          <path d="M18 12h4" />
-          <path d="m16.24 7.76 2.83-2.83" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
-      ),
-    },
   ];
 
   return (
@@ -147,25 +130,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             );
           })}
         </nav>
-
-        {/* Quick Productivity Info Card */}
-        <div className="sidebar-quick-card">
-          <div className="quick-card-header">
-            <span className="quick-card-tag">Daily Focus</span>
-            <span className="quick-card-week">Week 43</span>
-          </div>
-          <div className="quick-card-progress-bar">
-            <div
-              className="quick-card-progress-fill"
-              style={{ width: '65%' }}
-              role="progressbar"
-              aria-valuenow={65}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            />
-          </div>
-          <p className="quick-card-note">Maintain steady momentum on top priorities.</p>
-        </div>
       </aside>
     </>
   );

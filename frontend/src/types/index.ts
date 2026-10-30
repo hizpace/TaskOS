@@ -55,4 +55,4 @@ export interface DailyReview {
   updatedAt?: string;
 }
 
-export type NavView = 'dashboard' | 'tasks' | 'calendar' | 'review';
+export type NavView = 'dashboard' | 'tasks' | 'calendar';

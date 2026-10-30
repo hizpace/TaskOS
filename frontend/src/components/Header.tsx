@@ -1,14 +1,28 @@
 import type React from 'react';
+import type { Task, NavView } from '../types';
+import { FlowCommandBar } from './FlowCommandBar';
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
   completedCount: number;
   backendOnline?: boolean;
+  tasks: Task[];
+  currentView: NavView;
+  onNavigate: (view: NavView) => void;
+  onAddTask: (task: Omit<Task, 'id' | 'completed'>) => Promise<void> | void;
+  onToggleTask: (taskId: string) => Promise<void> | void;
+  onDeleteTask: (taskId: string) => Promise<void> | void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenMobileMenu,
   completedCount,
+  tasks,
+  currentView,
+  onNavigate,
+  onAddTask,
+  onToggleTask,
+  onDeleteTask,
 }) => {
   return (
     <header className="app-header">
@@ -26,6 +40,18 @@ export const Header: React.FC<HeaderProps> = ({
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
+      </div>
+
+      {/* Center: Wispr Flow Command Bar */}
+      <div className="header-center">
+        <FlowCommandBar
+          tasks={tasks}
+          currentView={currentView}
+          onNavigate={onNavigate}
+          onAddTask={onAddTask}
+          onToggleTask={onToggleTask}
+          onDeleteTask={onDeleteTask}
+        />
       </div>
 
       <div className="header-right">
