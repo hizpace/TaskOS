@@ -1820,7 +1820,7 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 .activity-stat-value {
   font-family: var(--font-pixel);
   font-size: 22px;
-  color: #f59e0b;
+  color: #ffffff;
   letter-spacing: 0.04em;
 }
 
@@ -1928,31 +1928,31 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   box-sizing: border-box;
 }
 
-/* Amber Gold Heatmap Levels (Retro CRT Phosphor) */
+/* Luminous Monochrome Heatmap Levels */
 .heatmap-cell--lvl-0 {
-  background: #141416;
-  border: 1px solid #222226;
+  background: #121214;
+  border: 1px solid #1f1f23;
 }
 
 .heatmap-cell--lvl-1 {
-  background: #451a03;
-  border: 1px solid #78350f;
+  background: #27272a;
+  border: 1px solid #3f3f46;
 }
 
 .heatmap-cell--lvl-2 {
-  background: #b45309;
-  border: 1px solid #d97706;
+  background: #52525b;
+  border: 1px solid #71717a;
 }
 
 .heatmap-cell--lvl-3 {
-  background: #f59e0b;
-  border: 1px solid #fbbf24;
+  background: #a1a1aa;
+  border: 1px solid #d4d4d8;
 }
 
 .heatmap-cell--lvl-4 {
-  background: #fef08a;
-  border: 1px solid #fffbeb;
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.45);
+  background: #ffffff;
+  border: 1px solid #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
 }
 
 .heatmap-cell:hover {
@@ -2032,8 +2032,8 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #f59e0b;
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
 }
 
 .activity-recent-task-title {
