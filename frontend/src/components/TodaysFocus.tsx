@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { Task, Priority } from '../types';
+import type { Task } from '../types';
 import { TaskItem } from './TaskItem';
 
 interface TodaysFocusProps {
@@ -7,30 +7,25 @@ interface TodaysFocusProps {
   onToggleTask: (taskId: string) => void;
 }
 
-type FilterOption = 'today' | 'all-active' | 'completed' | 'high';
+type FilterOption = 'all' | 'today' | 'completed';
 
 export const TodaysFocus: React.FC<TodaysFocusProps> = ({
   tasks,
   onToggleTask,
 }) => {
-  const [filter, setFilter] = useState<FilterOption>('today');
+  const [filter, setFilter] = useState<FilterOption>('all');
 
-  // Filter tasks that belong to today
-  const todaysTasks = tasks.filter((t) => t.isToday);
   const allActiveTasks = tasks.filter((t) => !t.completed);
+  const todaysTasks = tasks.filter((t) => t.isToday);
   const completedTasks = tasks.filter((t) => t.completed);
-  const highPriorityTasks = tasks.filter((t) => t.priority === 'high' && !t.completed);
 
   // Apply sub-filters
   const filteredTasks = tasks.filter((task) => {
+    if (filter === 'all') return !task.completed;
     if (filter === 'today') return task.isToday;
-    if (filter === 'all-active') return !task.completed;
     if (filter === 'completed') return task.completed;
-    if (filter === 'high') return task.priority === ('high' as Priority) && !task.completed;
     return true;
   });
-
-  const completedTodayCount = todaysTasks.filter((t) => t.completed).length;
 
   return (
     <section className="todays-focus-card" aria-labelledby="todays-focus-heading">
@@ -40,20 +35,26 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
           <div className="section-icon-badge" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
+              <polyline points="12 6 12 16 14" />
             </svg>
           </div>
           <div>
-            <h2 id="todays-focus-heading" className="section-heading">Today&apos;s Focus</h2>
-            <p className="section-subtext">
-              {completedTodayCount} of {todaysTasks.length} today finished • {allActiveTasks.length} total pending
-            </p>
+            <h2 id="todays-focus-heading" className="section-heading">Tasks</h2>
           </div>
         </div>
       </div>
 
-      {/* Filter Tabs */}
+      {/* Filter Tabs: all, today, completed */}
       <div className="filter-tab-bar" role="tablist" aria-label="Filter tasks">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filter === 'all'}
+          className={`filter-tab ${filter === 'all' ? 'filter-tab--active' : ''}`}
+          onClick={() => setFilter('all')}
+        >
+          All ({allActiveTasks.length})
+        </button>
         <button
           type="button"
           role="tab"
@@ -62,24 +63,6 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
           onClick={() => setFilter('today')}
         >
           Today ({todaysTasks.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'all-active'}
-          className={`filter-tab ${filter === 'all-active' ? 'filter-tab--active' : ''}`}
-          onClick={() => setFilter('all-active')}
-        >
-          All Active ({allActiveTasks.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filter === 'high'}
-          className={`filter-tab ${filter === 'high' ? 'filter-tab--active' : ''}`}
-          onClick={() => setFilter('high')}
-        >
-          High Priority ({highPriorityTasks.length})
         </button>
         <button
           type="button"
@@ -105,11 +88,9 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
             <p className="empty-state-title">
               {filter === 'today'
                 ? 'No tasks scheduled for today.'
-                : filter === 'all-active'
+                : filter === 'all'
                 ? 'No active tasks. You’re all caught up!'
-                : filter === 'completed'
-                ? 'No completed tasks yet.'
-                : 'No high-priority tasks pending.'}
+                : 'No completed tasks yet.'}
             </p>
             <p className="empty-state-subtitle">
               {filter === 'today' && allActiveTasks.length > 0
@@ -121,9 +102,9 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
                 type="button"
                 className="btn btn--outline"
                 style={{ marginTop: '12px', fontSize: '13px', padding: '6px 14px' }}
-                onClick={() => setFilter('all-active')}
+                onClick={() => setFilter('all')}
               >
-                View All Active Tasks ({allActiveTasks.length})
+                View All Tasks ({allActiveTasks.length})
               </button>
             )}
           </div>

@@ -99,7 +99,6 @@ export const UpcomingDeadlines: React.FC<UpcomingDeadlinesProps> = ({
         {upcomingTasks.length === 0 ? (
           <div className="deadlines-empty-state">
             <p className="deadlines-empty-label">[ NO UPCOMING DEADLINES ]</p>
-            <p className="deadlines-empty-desc">Pending tasks with due dates will appear here</p>
           </div>
         ) : (
           upcomingTasks.map((task) => {
