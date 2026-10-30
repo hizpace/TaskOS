@@ -25,24 +25,34 @@ export const TaskItem: React.FC<TaskItemProps> = ({
     }
   };
 
-  const getDueLabel = () => {
+  const getDueLabel = (): string | null => {
     const hasDate = Boolean(task.dueDate && task.dueDate.trim());
     const hasTime = Boolean(task.dueTime && task.dueTime.trim());
 
-    if (task.isToday) {
-      return hasTime ? `Today, ${task.dueTime}` : 'Today';
+    if (!hasDate && !hasTime) {
+      return null;
     }
-    if (hasDate && hasTime) {
-      return `${task.dueDate} • ${task.dueTime}`;
-    }
+
     if (hasDate) {
-      return task.dueDate;
+      const now = new Date();
+      const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const isoToday = now.toISOString().split('T')[0];
+      const isDateToday = task.dueDate === localToday || task.dueDate === isoToday;
+
+      if (isDateToday) {
+        return hasTime ? `Today, ${task.dueTime}` : 'Today';
+      }
+      return hasTime ? `${task.dueDate} • ${task.dueTime}` : task.dueDate || null;
     }
+
     if (hasTime) {
-      return task.dueTime;
+      return task.dueTime || null;
     }
-    return 'No deadline';
+
+    return null;
   };
+
+  const dueLabel = getDueLabel();
 
   return (
     <div className={`task-item ${task.completed ? 'task-item--completed' : ''}`}>
@@ -77,14 +87,16 @@ export const TaskItem: React.FC<TaskItemProps> = ({
             {getPriorityLabel(task.priority)}
           </span>
 
-          {/* Due Time */}
-          <span className="task-due-time">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            {getDueLabel()}
-          </span>
+          {/* Due Time (rendered only when specified) */}
+          {dueLabel && (
+            <span className="task-due-time">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              {dueLabel}
+            </span>
+          )}
         </div>
       </div>
 

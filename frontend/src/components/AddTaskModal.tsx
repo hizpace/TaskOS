@@ -47,8 +47,18 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   const [priority, setPriority] = useState<Priority>(taskToEdit?.priority || 'medium');
   const [dueDate, setDueDate] = useState(taskToEdit?.dueDate || '');
   const [dueTime, setDueTime] = useState(taskToEdit?.dueTime || '');
-  const [isToday, setIsToday] = useState(taskToEdit ? taskToEdit.isToday : true);
   const [error, setError] = useState('');
+
+  // Sync state when modal opens or taskToEdit changes
+  useEffect(() => {
+    if (isOpen) {
+      setTitle(taskToEdit?.title || '');
+      setPriority(taskToEdit?.priority || 'medium');
+      setDueDate(taskToEdit?.dueDate || '');
+      setDueTime(taskToEdit?.dueTime || '');
+      setError('');
+    }
+  }, [isOpen, taskToEdit]);
 
   // Handle escape key
   useEffect(() => {
@@ -61,19 +71,6 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Keep isToday in sync when dueDate changes
-  const handleDateChange = (newDate: string) => {
-    setDueDate(newDate);
-    const now = new Date();
-    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const isoToday = now.toISOString().split('T')[0];
-    if (!newDate || newDate === localToday || newDate === isoToday) {
-      setIsToday(true);
-    } else {
-      setIsToday(false);
-    }
-  };
-
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -83,12 +80,18 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
       return;
     }
 
+    const now = new Date();
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const isoToday = now.toISOString().split('T')[0];
+    const hasDue = Boolean(dueDate && dueDate.trim());
+    const isDueToday = hasDue && (dueDate.trim() === localToday || dueDate.trim() === isoToday);
+
     const payload = {
       title: title.trim(),
       priority,
       dueDate: dueDate.trim(),
       dueTime: dueTime.trim(),
-      isToday,
+      isToday: isDueToday,
       type: taskToEdit?.type || 'task',
     };
 
@@ -205,7 +208,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 type="date"
                 className="form-input"
                 value={dueDate}
-                onChange={(e) => handleDateChange(e.target.value)}
+                onChange={(e) => setDueDate(e.target.value)}
                 onClick={(e) => {
                   try {
                     e.currentTarget.showPicker();
