@@ -60,10 +60,10 @@ export const api = {
   /**
    * Toggle or update a task's completion status
    */
-  async updateTaskCompletion(taskId: string, completed: boolean): Promise<Task> {
+  async updateTaskCompletion(taskId: string, completed: boolean, completedAt?: string): Promise<Task> {
     return request<Task>(`/api/tasks/${taskId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ completed }),
+      body: JSON.stringify({ completed, ...(completedAt !== undefined ? { completedAt } : {}) }),
     });
   },
 

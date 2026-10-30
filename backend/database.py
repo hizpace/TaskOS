@@ -7,6 +7,7 @@ and flexible schemas for flat task management.
 """
 
 from contextlib import contextmanager
+from datetime import datetime
 import os
 from pathlib import Path
 import sqlite3
@@ -66,10 +67,17 @@ def init_db():
                 dueDate TEXT DEFAULT '',
                 isToday INTEGER NOT NULL DEFAULT 1,
                 completed INTEGER NOT NULL DEFAULT 0,
+                completedAt TEXT DEFAULT '',
                 type TEXT DEFAULT 'task',
                 estimatedMinutes INTEGER DEFAULT 30
             );
         """)
+
+        # Ensure completedAt column exists for existing DBs
+        cursor.execute("PRAGMA table_info(tasks);")
+        columns = [row[1] for row in cursor.fetchall()]
+        if "completedAt" not in columns:
+            cursor.execute("ALTER TABLE tasks ADD COLUMN completedAt TEXT DEFAULT '';")
 
         # 3. Deadlines table
         cursor.execute("""
@@ -190,6 +198,7 @@ def _row_to_task(row: sqlite3.Row) -> Dict[str, Any]:
         "dueDate": row["dueDate"] if "dueDate" in keys else "",
         "isToday": bool(row["isToday"]) if "isToday" in keys else False,
         "completed": bool(row["completed"]) if "completed" in keys else False,
+        "completedAt": row["completedAt"] if "completedAt" in keys and row["completedAt"] else "",
         "type": row["type"] if "type" in keys else "task",
         "estimatedMinutes": row["estimatedMinutes"] if "estimatedMinutes" in keys else None,
     }
@@ -232,10 +241,13 @@ def get_task_by_id(task_id: str) -> Optional[Dict[str, Any]]:
 
 
 def insert_task(task_data: Dict[str, Any]) -> Dict[str, Any]:
+    completed = bool(task_data.get("completed", False))
+    completed_at = task_data.get("completedAt") or (datetime.now().strftime("%Y-%m-%d") if completed else "")
+
     with get_db() as conn:
         conn.execute("""
-            INSERT INTO tasks (id, title, subjectId, priority, dueTime, dueDate, isToday, completed, type, estimatedMinutes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO tasks (id, title, subjectId, priority, dueTime, dueDate, isToday, completed, completedAt, type, estimatedMinutes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             task_data["id"],
             task_data["title"],
@@ -244,7 +256,8 @@ def insert_task(task_data: Dict[str, Any]) -> Dict[str, Any]:
             task_data.get("dueTime") or "",
             task_data.get("dueDate") or "",
             1 if task_data.get("isToday", False) else 0,
-            1 if task_data.get("completed", False) else 0,
+            1 if completed else 0,
+            completed_at,
             task_data.get("type") or "task",
             task_data.get("estimatedMinutes", None),
         ))
@@ -260,13 +273,29 @@ def update_task_fields(task_id: str, updates: Dict[str, Any]) -> Optional[Dict[s
 
         set_clauses = []
         params = []
+
+        if "completed" in updates:
+            new_comp = bool(updates["completed"])
+            set_clauses.append("completed = ?")
+            params.append(1 if new_comp else 0)
+            if new_comp:
+                comp_at = updates.get("completedAt") or datetime.now().strftime("%Y-%m-%d")
+                set_clauses.append("completedAt = ?")
+                params.append(comp_at)
+            else:
+                set_clauses.append("completedAt = ?")
+                params.append("")
+
         for key, value in updates.items():
-            if key in ("isToday", "completed"):
+            if key == "isToday":
                 set_clauses.append(f"{key} = ?")
                 params.append(1 if value else 0)
             elif key in ("title", "subjectId", "priority", "dueTime", "dueDate", "type", "estimatedMinutes"):
                 set_clauses.append(f"{key} = ?")
                 params.append(value)
+            elif key == "completedAt" and "completed" not in updates:
+                set_clauses.append("completedAt = ?")
+                params.append(value or "")
 
         if set_clauses:
             params.append(task_id)

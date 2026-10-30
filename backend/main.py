@@ -121,6 +121,10 @@ class TaskBase(BaseModel):
         le=1440,
         description="Estimated duration in minutes (optional)",
     )
+    completedAt: Optional[str] = Field(
+        default="",
+        description="Date when task was completed (YYYY-MM-DD)",
+    )
 
 
 class TaskCreate(TaskBase):
@@ -132,6 +136,7 @@ class TaskCreate(TaskBase):
 
 class TaskUpdate(BaseModel):
     completed: Optional[bool] = Field(default=None, description="Updated completion state")
+    completedAt: Optional[str] = Field(default=None, description="Updated completion date (YYYY-MM-DD)")
     title: Optional[str] = Field(default=None, min_length=1, max_length=200)
     subjectId: Optional[str] = Field(default=None, min_length=1)
     priority: Optional[PriorityEnum] = Field(default=None)

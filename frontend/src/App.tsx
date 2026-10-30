@@ -75,16 +75,19 @@ export function App() {
     if (!target) return;
 
     const newCompleted = !target.completed;
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const completedAt = newCompleted ? (target.completedAt || todayStr) : '';
 
     // Optimistic UI update
     setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, completed: newCompleted } : t))
+      prev.map((t) => (t.id === taskId ? { ...t, completed: newCompleted, completedAt } : t))
     );
 
     // Sync to backend if online
     if (isBackendOnline) {
       try {
-        await api.updateTaskCompletion(taskId, newCompleted);
+        await api.updateTaskCompletion(taskId, newCompleted, completedAt);
       } catch (err) {
         console.error('Failed to update task completion on backend:', err);
       }

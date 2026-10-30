@@ -16,36 +16,31 @@ interface HeatmapDay {
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
 
-// Simple deterministic hash to provide realistic background history for past months
-function getSeededCount(dateStr: string): number {
-  let hash = 0;
-  for (let i = 0; i < dateStr.length; i++) {
-    hash = (hash * 31 + dateStr.charCodeAt(i)) & 0xffffff;
-  }
-  const mod = hash % 100;
-  if (mod < 40) return 0;
-  if (mod < 65) return 1;
-  if (mod < 82) return 2;
-  if (mod < 93) return 4;
-  return 7;
-}
-
 export const CalendarView: React.FC<ActivityViewProps> = ({ tasks }) => {
   const [hoveredDay, setHoveredDay] = useState<HeatmapDay | null>(null);
 
-  // Group user tasks completed by date
+  // Group real user tasks completed by date
   const completedTaskCounts = useMemo(() => {
     const counts: Record<string, number> = {};
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
     tasks.forEach((t) => {
       if (t.completed) {
-        const date = t.dueDate || new Date().toISOString().split('T')[0];
+        // Real completion date: completedAt > dueDate > today
+        let date = todayStr;
+        if (t.completedAt) {
+          date = t.completedAt.split('T')[0];
+        } else if (t.dueDate) {
+          date = t.dueDate;
+        }
         counts[date] = (counts[date] || 0) + 1;
       }
     });
     return counts;
   }, [tasks]);
 
-  // Generate 52 weeks (approx 1 year) of days ending on current week
+  // Generate 52 weeks (approx 1 year) of days ending on current week based strictly on real activity
   const { weeks, monthLabels, totalContributions, currentStreak, longestStreak } = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -69,23 +64,15 @@ export const CalendarView: React.FC<ActivityViewProps> = ({ tasks }) => {
       const dd = String(d.getDate()).padStart(2, '0');
       const dateStr = `${yyyy}-${mm}-${dd}`;
 
-      // User's actual completions take precedence, with seeded history for previous months
-      let count = 0;
-      if (dateStr === todayStr) {
-        count = tasks.filter((t) => t.completed).length;
-      } else if (completedTaskCounts[dateStr]) {
-        count = completedTaskCounts[dateStr];
-      } else if (d < today) {
-        count = getSeededCount(dateStr);
-      }
-
+      // Strictly real user completions count - no mock or seeded numbers
+      const count = completedTaskCounts[dateStr] || 0;
       totalContrib += count;
 
       let level: 0 | 1 | 2 | 3 | 4 = 0;
-      if (count >= 7) level = 4;
-      else if (count >= 5) level = 3;
-      else if (count >= 3) level = 2;
-      else if (count >= 1) level = 1;
+      if (count >= 4) level = 4;
+      else if (count === 3) level = 3;
+      else if (count === 2) level = 2;
+      else if (count === 1) level = 1;
 
       allDays.push({
         date: dateStr,
@@ -94,6 +81,51 @@ export const CalendarView: React.FC<ActivityViewProps> = ({ tasks }) => {
         count,
         level,
       });
+    }
+
+    // Calculate real longest streak
+    let maxStreak = 0;
+    let runningStreak = 0;
+    for (const day of allDays) {
+      if (day.date > todayStr) break;
+      if (day.count > 0) {
+        runningStreak++;
+        if (runningStreak > maxStreak) {
+          maxStreak = runningStreak;
+        }
+      } else {
+        runningStreak = 0;
+      }
+    }
+
+    // Calculate real current streak
+    let currStreak = 0;
+    const checkDate = new Date(today);
+    const checkTodayStr = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, '0')}-${String(checkDate.getDate()).padStart(2, '0')}`;
+
+    if ((completedTaskCounts[checkTodayStr] || 0) > 0) {
+      // Completed at least one task today
+      while (true) {
+        const dStr = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, '0')}-${String(checkDate.getDate()).padStart(2, '0')}`;
+        if ((completedTaskCounts[dStr] || 0) > 0) {
+          currStreak++;
+          checkDate.setDate(checkDate.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+    } else {
+      // Check if streak was active as of yesterday
+      checkDate.setDate(checkDate.getDate() - 1);
+      while (true) {
+        const dStr = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, '0')}-${String(checkDate.getDate()).padStart(2, '0')}`;
+        if ((completedTaskCounts[dStr] || 0) > 0) {
+          currStreak++;
+          checkDate.setDate(checkDate.getDate() - 1);
+        } else {
+          break;
+        }
+      }
     }
 
     // Split into columns (weeks) of 7 days each
@@ -120,10 +152,10 @@ export const CalendarView: React.FC<ActivityViewProps> = ({ tasks }) => {
       weeks: weekCols,
       monthLabels: months,
       totalContributions: totalContrib,
-      currentStreak: 8,
-      longestStreak: 21,
+      currentStreak: currStreak,
+      longestStreak: maxStreak,
     };
-  }, [tasks, completedTaskCounts]);
+  }, [completedTaskCounts]);
 
   const recentCompletedTasks = useMemo(() => {
     return tasks.filter((t) => t.completed).slice(0, 5);
@@ -147,11 +179,11 @@ export const CalendarView: React.FC<ActivityViewProps> = ({ tasks }) => {
         </div>
         <div className="activity-stat-card">
           <span className="activity-stat-label">CURRENT STREAK</span>
-          <span className="activity-stat-value">{currentStreak} DAYS</span>
+          <span className="activity-stat-value">{currentStreak} {currentStreak === 1 ? 'DAY' : 'DAYS'}</span>
         </div>
         <div className="activity-stat-card">
           <span className="activity-stat-label">LONGEST STREAK</span>
-          <span className="activity-stat-value">{longestStreak} DAYS</span>
+          <span className="activity-stat-value">{longestStreak} {longestStreak === 1 ? 'DAY' : 'DAYS'}</span>
         </div>
         <div className="activity-stat-card">
           <span className="activity-stat-label">TASKS COMPLETED</span>
@@ -231,10 +263,10 @@ export const CalendarView: React.FC<ActivityViewProps> = ({ tasks }) => {
           <div className="heatmap-legend">
             <span className="legend-text">Less</span>
             <span className="heatmap-cell heatmap-cell--lvl-0" title="0 tasks" />
-            <span className="heatmap-cell heatmap-cell--lvl-1" title="1-2 tasks" />
-            <span className="heatmap-cell heatmap-cell--lvl-2" title="3-4 tasks" />
-            <span className="heatmap-cell heatmap-cell--lvl-3" title="5-6 tasks" />
-            <span className="heatmap-cell heatmap-cell--lvl-4" title="7+ tasks" />
+            <span className="heatmap-cell heatmap-cell--lvl-1" title="1 task" />
+            <span className="heatmap-cell heatmap-cell--lvl-2" title="2 tasks" />
+            <span className="heatmap-cell heatmap-cell--lvl-3" title="3 tasks" />
+            <span className="heatmap-cell heatmap-cell--lvl-4" title="4+ tasks" />
             <span className="legend-text">More</span>
           </div>
         </div>
