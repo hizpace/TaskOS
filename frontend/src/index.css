@@ -84,7 +84,7 @@ html, body {
   overflow-x: hidden;
 }
 
-/* Pixel Typography for Headings, Brand, Badges */
+/* Pixel Typography for Headings, Brand, Badges - Normal 400 weight to keep lines thin & sharp */
 h1, h2, h3, h4, h5, h6,
 .brand-title,
 .section-heading,
@@ -96,7 +96,9 @@ h1, h2, h3, h4, h5, h6,
 .pixel-text {
   font-family: var(--font-pixel);
   letter-spacing: 0.04em;
-  font-weight: 700;
+  font-weight: 400 !important;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
