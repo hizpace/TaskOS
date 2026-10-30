@@ -92,11 +92,6 @@ export const TodaysFocus: React.FC<TodaysFocusProps> = ({
                 ? 'No active tasks. You’re all caught up!'
                 : 'No completed tasks yet.'}
             </p>
-            <p className="empty-state-subtitle">
-              {filter === 'today' && allActiveTasks.length > 0
-                ? `You have ${allActiveTasks.length} active task(s) in your list.`
-                : 'Add a new task or review your list.'}
-            </p>
             {filter === 'today' && allActiveTasks.length > 0 && (
               <button
                 type="button"

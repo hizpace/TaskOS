@@ -879,9 +879,9 @@
 }
 
 .empty-state-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  color: #71717a;
   margin-bottom: 4px;
 }
 
@@ -2177,5 +2177,116 @@
   .breakdown-bar-track {
     max-width: 16px;
     height: 42px;
+  }
+}
+
+/* ==========================================================================
+   Retro Dot-Matrix Loading Screen (OLED Monochrome)
+   ========================================================================== */
+.loading-screen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: #000000;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 80px 100px;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s ease;
+  user-select: none;
+}
+
+.loading-screen-overlay--fading {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loading-screen-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.loading-screen-label {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  color: #ffffff;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.loading-screen-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  background-color: #ffffff;
+  animation: blink-cursor 0.75s infinite steps(2, start);
+}
+
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.loading-screen-arrow-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.loading-screen-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.loading-screen-matrix-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.loading-digit-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.loading-screen-tag {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: #71717a;
+  letter-spacing: 0.16em;
+  margin-right: 4px;
+}
+
+@media (max-width: 900px) {
+  .loading-screen-overlay {
+    padding: 40px 32px;
+  }
+
+  .loading-screen-matrix-row {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .loading-screen-overlay {
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 32px 20px;
+  }
+
+  .loading-screen-right {
+    align-items: flex-start;
+  }
+
+  .loading-screen-arrow-wrap {
+    display: none;
   }
 }

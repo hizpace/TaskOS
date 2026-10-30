@@ -9,9 +9,11 @@ import { DashboardView } from './components/views/DashboardView';
 import { MyTasksView } from './components/views/MyTasksView';
 import { CalendarView } from './components/views/CalendarView';
 import { DailyReviewView } from './components/views/DailyReviewView';
+import { LoadingScreen } from './components/LoadingScreen';
 import './App.css';
 
 export function App() {
+  const [isAppLoading, setIsAppLoading] = useState<boolean>(true);
   const [currentView, setCurrentView] = useState<NavView>('dashboard');
   const [tasks, setTasks] = useState<Task[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -160,6 +162,10 @@ export function App() {
 
   return (
     <div className="app-layout">
+      {isAppLoading && (
+        <LoadingScreen onComplete={() => setIsAppLoading(false)} />
+      )}
+
       {/* 1. Left Sidebar with SemOS logo and navigation */}
       <Sidebar
         currentView={currentView}
