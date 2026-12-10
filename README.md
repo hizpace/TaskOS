@@ -24,7 +24,7 @@
                  SQLite Engine │ (Automatic Schema & Seeding)
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                       sem_os.db                             │
+│                       task_os.db                             │
 │         Tables: tasks, deadlines, daily_reviews             │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -47,7 +47,7 @@
 - **Calendar View**: Weekly deliverable alerts and scheduled blocks across Monday through Friday.
 - **Daily Review & Reflection**: Evening reflection journal with personal notes saved directly to persistent storage, plus focus metrics and streaks.
 - **Backend Connectivity**: Automatic live health check with header status badge (`🟢 API Connected` / `🟠 Offline Mode`).
-- **Persistent Storage**: SQLite database (`backend/sem_os.db`) automatically seeds on first launch and retains all tasks and reflections across restarts.
+- **Persistent Storage**: SQLite database (`backend/task_os.db`) automatically seeds on first launch and retains all tasks and reflections across restarts.
 
 ---
 
