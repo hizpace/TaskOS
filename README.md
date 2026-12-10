@@ -1,145 +1,132 @@
-# TaskOS — Personal & Work Task Manager
+# TaskOS (SemOS)
 
-**TaskOS** is a distraction-free, minimalist personal and work task manager designed for fast capture, high-focus daily task execution, weekly scheduling, and evening reflections.
+A personal task manager with a dark terminal-style UI, SQLite persistence, and a natural-language command bar.
 
----
-
-## 🏛️ System Architecture
-
-```text
-┌─────────────────────────────────────────────────────────────┐
-│                      TaskOS Frontend                        │
-│   React 19 • TypeScript • Vite • CSS (Minimalistic B&W)     │
-│       (Dashboard, All Tasks, Calendar, Daily Review)        │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-               HTTP / REST API │ (JSON, CORS http://localhost:5173)
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                      TaskOS Backend                         │
-│          Python FastAPI • Uvicorn • Pydantic v2             │
-│   Endpoints: /api/tasks, /api/deadlines, /api/review...     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                 SQLite Engine │ (Automatic Schema & Seeding)
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                       sem_os.db                             │
-│         Tables: tasks, deadlines, daily_reviews             │
-└─────────────────────────────────────────────────────────────┘
-```
+The repo is named `SemOS` because it started out as a semester tracker (`Semester OS`). Over time I simplified the frontend into a general-purpose task manager (**TaskOS v2.0**), though the database (`backend/sem_os.db`) and a few backend routes still carry the original semester/course schemas.
 
 ---
 
-## ✨ Features
+## What's inside
 
-- **Minimalistic Black-and-White Aesthetics**: Deep dark canvas (`#09090b`), clean matte surfaces (`#101012`), crisp typography (*Plus Jakarta Sans*), stark white accents (`#ffffff`), and subtle zinc borders.
-- **Fast, Flat Task Management**:
-  - Zero-friction task capture: no mandatory projects, categories, or complex setups.
-  - Create, view, edit, and delete tasks with instant optimistic UI updates and backend synchronization.
-  - Multi-criteria filtering (*All*, *Pending*, *Completed*, *Today's Focus*, *Priority*) and real-time search.
-  - Clean modal with preset & custom type dropdown, optional deadlines, and priority levels.
-- **Interactive Dashboard**:
-  - Live greeting & counters showing today's remaining tasks and upcoming deliverables.
-  - 4 Dynamic Stat Cards (*Tasks Today*, *Upcoming Deliverables*, *Completed This Week*, *Overdue Tasks*).
-  - **Today's Focus**: Instant task completion toggles for your active daily list.
-  - **Weekly Progress Card**: Visual progress bar, ratio indicator, and daily mini chart.
-- **Calendar View**: Weekly deliverable alerts and scheduled blocks across Monday through Friday.
-- **Daily Review & Reflection**: Evening reflection journal with personal notes saved directly to persistent storage, plus focus metrics and streaks.
-- **Backend Connectivity**: Automatic live health check with header status badge (`🟢 API Connected` / `🟠 Offline Mode`).
-- **Persistent Storage**: SQLite database (`backend/sem_os.db`) automatically seeds on first launch and retains all tasks and reflections across restarts.
+- **Dashboard**: Shows today's date strip and counters, an active task list (`All` / `Today` tabs), and an upcoming deadlines panel sorted by days remaining.
+- **Tasks**: Full task list with live search, status filters (`All`, `Pending`, `Completed`), priority filtering (`high`, `medium`, `low`), and a modal for adding or editing tasks.
+- **Activity**: A 52-week contribution heatmap built from your actual completed task dates, along with current and longest streak counts.
+- **Command Bar (`Ctrl+K` / `Cmd+K`)**: Type or dictate plain-English commands (built to pair with Wispr Flow or the browser's Web Speech API) to add, complete, delete, or jump between views—for example, *"finish gym and add math lab due tomorrow at 5pm high priority"*.
+  - If a Gemini API key is configured, requests go through `/api/flow/interpret` (`gemini-1.5-flash`).
+  - If no key is set or the backend is unreachable, it falls back to a built-in client-side parser for dates, times, priorities, and commands.
+- **Graceful offline fallback**: If the FastAPI server isn't running, the frontend loads local mock data instead of crashing so you can still poke around the UI.
 
 ---
 
-## 🚀 How to Run the App
+## Stack
 
-### Option A: One-Click Quick Launchers (Recommended)
+- **Frontend**: React 19, TypeScript, Vite, custom CSS (`JetBrains Mono` & `Silkscreen` fonts)
+- **Backend**: Python, FastAPI, Uvicorn, Pydantic v2, `httpx`
+- **Database**: Local SQLite (`backend/sem_os.db`) with WAL mode and auto-seeding on first run
 
-#### Using Batch (No PowerShell restrictions):
-Simply double-click `start.bat` or run:
+---
+
+## Running the project
+
+### Quick start (Windows)
+
+Run either launcher from the project root to start both the FastAPI backend (`:8000`) and Vite dev server (`:5173`):
+
 ```cmd
 start.bat
 ```
 
-#### Using PowerShell:
-If running scripts is restricted by default on your system, run:
+Or with PowerShell:
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
----
+### Manual setup
 
-### Option B: Manual Two-Terminal Setup
+**1. Backend**
 
-1. Open a terminal and navigate to `backend`:
-   ```bash
-   cd backend
-   ```
+```bash
+cd backend
+pip install -r requirements.txt
+python -m uvicorn main:app --reload --port 8000
+```
 
-2. (Optional) Install Python dependencies if not yet installed:
-   ```bash
-   pip install -r requirements.txt
-   ```
+- API: http://localhost:8000
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
 
-3. Run the development server:
-   ```powershell
-   python -m uvicorn main:app --reload --port 8000
-   ```
-   - API Base: [http://localhost:8000](http://localhost:8000)
-   - Interactive Swagger Docs: [http://localhost:8000/docs](http://localhost:8000/docs)
-   - ReDoc UI: [http://localhost:8000/redoc](http://localhost:8000/redoc)
+**2. Frontend**
 
----
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-### 2. Start the Frontend (React + Vite)
+Open http://localhost:5173 in your browser.
 
-1. Open a second terminal and navigate to `frontend`:
-   ```bash
-   cd frontend
-   ```
+To build for production:
 
-2. Start the Vite development server:
-   ```powershell
-   npm.cmd run dev
-   ```
-
-3. Open your browser at the local URL displayed:
-   👉 **[http://localhost:5173/](http://localhost:5173/)**
-
-4. To build for production:
-   ```powershell
-   npm.cmd run build
-   ```
+```bash
+cd frontend
+npm run build
+```
 
 ---
 
-## 📡 REST API Reference
+## Environment variables (optional)
 
-| Method | Endpoint | Description | Status Code |
-|---|---|---|---|
-| `GET` | `/` | API Health Check & Metadata | `200 OK` |
-| `GET` | `/api/tasks` | List all study tasks (with optional filters) | `200 OK` |
-| `POST` | `/api/tasks` | Create a new study task | `201 Created` |
-| `GET` | `/api/tasks/{task_id}` | Retrieve single task | `200 OK` / `404` |
-| `PATCH` | `/api/tasks/{task_id}` | Update task completion or fields | `200 OK` / `404` |
-| `DELETE` | `/api/tasks/{task_id}` | Delete a task | `200 OK` / `404` |
-| `GET` | `/api/subjects` | List all enrolled courses | `200 OK` |
-| `POST` | `/api/subjects` | Add a course | `201 Created` |
-| `PATCH` | `/api/subjects/{subject_id}` | Edit an enrolled course | `200 OK` / `404` |
-| `DELETE` | `/api/subjects/{subject_id}` | Delete a course | `200 OK` / `404` |
-| `GET` | `/api/deadlines` | List upcoming milestone deadlines | `200 OK` |
-| `POST` | `/api/deadlines` | Create a milestone deadline | `201 Created` |
-| `DELETE` | `/api/deadlines/{deadline_id}` | Delete a deadline | `200 OK` / `404` |
-| `GET` | `/api/review` | Get today's daily reflection and stats | `200 OK` |
-| `POST` | `/api/review` | Save daily reflection journal entry | `200 OK` |
-| `GET` | `/api/summary` | Get aggregated dashboard metrics | `200 OK` |
+- **Gemini AI for the Command Bar**: Set `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) in `backend/.env`, or paste your key directly into the command bar settings in the UI (stored in `localStorage`). Without it, the command bar still works using the local parser.
+- **Custom API URL**: Copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_BASE_URL` if your backend isn't on `http://localhost:8000`.
 
 ---
 
-## 🧪 Running Automated Backend Tests
+## Project layout
 
-Run the test suite from the `backend/` directory:
-```powershell
+```text
+SemOS/
+├── backend/
+│   ├── main.py            # FastAPI app & route handlers
+│   ├── database.py        # SQLite connection, schema init & queries
+│   ├── test_api.py        # API verification tests
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/    # UI components, views & FlowCommandBar
+│   │   ├── services/api.ts
+│   │   ├── data/mockData.ts
+│   │   └── types/index.ts
+│   └── package.json
+├── start.bat
+└── start.ps1
+```
+
+---
+
+## API endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/` | Health check |
+| `GET` | `/api/tasks` | List tasks (optional `subjectId`, `priority`, `completed`, `isToday` filters) |
+| `POST` | `/api/tasks` | Create a task |
+| `GET` | `/api/tasks/{task_id}` | Get a single task |
+| `PATCH` | `/api/tasks/{task_id}` | Update task fields or completion status |
+| `DELETE` | `/api/tasks/{task_id}` | Delete a task |
+| `POST` | `/api/flow/interpret` | Parse natural-language commands with Gemini |
+| `GET` | `/api/summary` | Aggregated dashboard metrics |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/subjects` | Course/subject CRUD (from the original SemOS schema) |
+| `GET` / `POST` / `DELETE` | `/api/deadlines` | Milestone deadlines CRUD |
+| `GET` / `POST` | `/api/review` | Daily reflection journal endpoints |
+
+---
+
+## Tests
+
+Run the backend test suite from `backend/`:
+
+```bash
 cd backend
 python test_api.py
 ```
