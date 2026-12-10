@@ -1,8 +1,6 @@
-# TaskOS (SemOS)
+# TaskOS
 
 A personal task manager with a dark terminal-style UI, SQLite persistence, and a natural-language command bar.
-
-The repo is named `SemOS` because it started out as a semester tracker (`Semester OS`). Over time I simplified the frontend into a general-purpose task manager (**TaskOS v2.0**), though the database (`backend/sem_os.db`) and a few backend routes still carry the original semester/course schemas.
 
 ---
 
@@ -85,7 +83,7 @@ npm run build
 ## Project layout
 
 ```text
-SemOS/
+TaskOS/
 ├── backend/
 │   ├── main.py            # FastAPI app & route handlers
 │   ├── database.py        # SQLite connection, schema init & queries
@@ -116,7 +114,7 @@ SemOS/
 | `DELETE` | `/api/tasks/{task_id}` | Delete a task |
 | `POST` | `/api/flow/interpret` | Parse natural-language commands with Gemini |
 | `GET` | `/api/summary` | Aggregated dashboard metrics |
-| `GET` / `POST` / `PATCH` / `DELETE` | `/api/subjects` | Course/subject CRUD (from the original SemOS schema) |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/subjects` | Course/subject CRUD (legacy schema) |
 | `GET` / `POST` / `DELETE` | `/api/deadlines` | Milestone deadlines CRUD |
 | `GET` / `POST` | `/api/review` | Daily reflection journal endpoints |
 
