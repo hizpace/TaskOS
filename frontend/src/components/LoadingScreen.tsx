@@ -166,7 +166,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
               cx={c * step + dotRadius}
               cy={r * step + dotRadius}
               r={dotRadius}
-              fill="#ffffff"
+              fill="#ededed"
             />
           );
         }

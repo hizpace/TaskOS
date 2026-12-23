@@ -251,12 +251,12 @@ export const CalendarView: React.FC<ActivityViewProps> = ({ tasks }) => {
           <div className="heatmap-hover-info">
             {hoveredDay ? (
               <span>
-                <strong style={{ color: '#ffffff' }}>{hoveredDay.count}</strong>{' '}
+                <strong style={{ color: '#ededed' }}>{hoveredDay.count}</strong>{' '}
                 {hoveredDay.count === 1 ? 'task completed' : 'tasks completed'} on{' '}
-                <span style={{ color: '#ffffff' }}>{hoveredDay.formattedDate}</span>
+                <span style={{ color: '#ededed' }}>{hoveredDay.formattedDate}</span>
               </span>
             ) : (
-              <span style={{ color: '#71717a' }}>Hover over any day to see completion details</span>
+              <span style={{ color: '#878787' }}>Hover over any day to see completion details</span>
             )}
           </div>
 

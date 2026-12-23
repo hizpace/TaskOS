@@ -9,6 +9,18 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
+const TASKOS_ASCII = [
+  '████████╗ █████╗ ███████╗██╗  ██╗ ██████╗ ███████╗',
+  '╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝██╔═══██╗██╔════╝',
+  '   ██║   ███████║███████╗█████╔╝ ██║   ██║███████╗',
+  '   ██║   ██╔══██║╚════██║██╔═██╗ ██║   ██║╚════██║',
+  '   ██║   ██║  ██║███████║██║  ██╗╚██████╔╝███████║',
+  '   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝',
+].join('\n');
+
+const TASKOS_FG = TASKOS_ASCII.replace(/[^█\n]/g, ' ');
+const TASKOS_SHADOW = TASKOS_ASCII.replace(/█/g, ' ');
+
 export const Sidebar: React.FC<SidebarProps> = ({
   currentView,
   onNavigate,
@@ -64,31 +76,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside className={`sidebar ${isOpenMobile ? 'sidebar--open' : ''}`}>
-        {/* Brand Logo & Name */}
+        {/* Brand Logo & Name (skills.sh ANSI Shadow style) */}
         <div className="sidebar-brand">
-          <div className="brand-logo-container">
-            <svg
-              className="brand-icon"
-              width="28"
-              height="28"
-              viewBox="0 0 32 32"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <rect width="32" height="32" rx="8" fill="#18181b" stroke="#27272a" />
-              <path
-                d="M10 16.5L14 20.5L22 11.5"
-                stroke="#ffffff"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <div className="brand-text">
-              <span className="brand-title">TaskOS</span>
-              <span className="brand-badge">v2.0</span>
+          <div className="brand-ascii-container" aria-label="TaskOS v2.0">
+            <div className="brand-ascii-stack" aria-hidden="true">
+              <pre className="brand-ascii-layer brand-ascii-shadow">{TASKOS_SHADOW}</pre>
+              <pre className="brand-ascii-layer brand-ascii-fg">{TASKOS_FG}</pre>
             </div>
+            <span className="brand-badge">v2.0</span>
           </div>
 
           {/* Mobile close button */}
