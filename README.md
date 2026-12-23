@@ -1,25 +1,26 @@
 # TaskOS
 
-A personal task manager with a dark terminal-style UI, SQLite persistence, and a natural-language command bar.
+A personal task manager with a minimalist Geist Dark UI, SQLite persistence, and built-in voice-to-task powered by Gemini.
 
 ---
 
 ## What's inside
 
-- **Dashboard**: Shows today's date strip and counters, an active task list (`All` / `Today` tabs), and an upcoming deadlines panel sorted by days remaining.
+- **Dashboard**: Today's date strip and counters, active task list (`All` / `Today` tabs), and an upcoming deadlines panel sorted by days remaining.
 - **Tasks**: Full task list with live search, status filters (`All`, `Pending`, `Completed`), priority filtering (`high`, `medium`, `low`), and a modal for adding or editing tasks.
-- **Activity**: A 52-week contribution heatmap built from your actual completed task dates, along with current and longest streak counts.
-- **Command Bar (`Ctrl+K` / `Cmd+K`)**: Type or dictate plain-English commands (built to pair with Wispr Flow or the browser's Web Speech API) to add, complete, delete, or jump between views—for example, *"finish gym and add math lab due tomorrow at 5pm high priority"*.
-  - If a Gemini API key is configured, requests go through `/api/flow/interpret` (`gemini-1.5-flash`).
-  - If no key is set or the backend is unreachable, it falls back to a built-in client-side parser for dates, times, priorities, and commands.
-- **Graceful offline fallback**: If the FastAPI server isn't running, the frontend loads local mock data instead of crashing so you can still poke around the UI.
+- **Activity**: A 52-week monochrome contribution heatmap built from your completed task dates, along with current and longest streak counts.
+- **Voice Command (`Ctrl+K` / `Cmd+K`)**:
+  - **Voice-to-task**: Click the mic, explain your task naturally (handles filler words, self-corrections, multiple tasks, durations, dates, and priorities), click **Done**, and review/edit the extracted **Confirm Card** (`HEARD` transcript + editable title, priority, due date, and time) before saving.
+  - **Text commands**: Type plain-English commands to add, complete, delete, or jump between views (e.g., *"Finish API documentation tomorrow at 5pm high priority, takes about 2 hours"* or *"Go to Activity"*).
+  - **Gemini + automatic fallback**: Audio and text go through `/api/flow/voice` and `/api/flow/interpret` using `gemini-3.5-flash-lite` (with automatic fallback across `gemini-3.1-flash-lite`, `gemini-3.5-flash`, and `gemini-flash-latest` on transient errors). For text commands, if no API key is configured or the backend is offline, it falls back to a built-in local NLP parser.
+- **Graceful offline fallback**: If the FastAPI server isn't running, the frontend loads local mock data so the UI stays usable.
 
 ---
 
 ## Stack
 
-- **Frontend**: React 19, TypeScript, Vite, custom CSS (`JetBrains Mono` & `Silkscreen` fonts)
-- **Backend**: Python, FastAPI, Uvicorn, Pydantic v2, `httpx`
+- **Frontend**: React 19, TypeScript, Vite, custom CSS (**Geist**, **Geist Mono**, and **Fira Mono** fonts; Geist Dark `#000000` / `#1f1f1f` / `#ededed` palette with an ANSI Shadow `TASKOS` wordmark)
+- **Backend**: Python, FastAPI, Uvicorn, Pydantic v2, `httpx`, `python-dotenv`
 - **Database**: Local SQLite (`backend/sem_os.db`) with WAL mode and auto-seeding on first run
 
 ---
@@ -73,28 +74,36 @@ npm run build
 
 ---
 
-## Environment variables (optional)
+## Environment variables
 
-- **Gemini AI for the Command Bar**: Set `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) in `backend/.env`, or paste your key directly into the command bar settings in the UI (stored in `localStorage`). Without it, the command bar still works using the local parser.
-- **Custom API URL**: Copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_BASE_URL` if your backend isn't on `http://localhost:8000`.
+- **Gemini API key (for Voice-to-Task & AI text parsing)**: Copy `backend/.env.example` to `backend/.env` and set your key (kept strictly server-side; never exposed in the UI):
+
+  ```env
+  GEMINI_API_KEY=your_gemini_api_key_here
+  ```
+
+  Restart the backend after editing `backend/.env` so it reloads the key. (`backend/.env` is already gitignored.)
+- **Custom API URL (optional)**: Copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_BASE_URL` if your backend isn't running on `http://localhost:8000`.
 
 ---
 
 ## Project layout
 
 ```text
-TaskOS/
+SemOS/
 ├── backend/
-│   ├── main.py            # FastAPI app & route handlers
+│   ├── main.py            # FastAPI app, REST endpoints & Gemini voice/text AI
 │   ├── database.py        # SQLite connection, schema init & queries
 │   ├── test_api.py        # API verification tests
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── .env.example       # Template for backend/.env (GEMINI_API_KEY)
 ├── frontend/
 │   ├── src/
-│   │   ├── components/    # UI components, views & FlowCommandBar
+│   │   ├── components/    # UI components, views & Voice Command bar
 │   │   ├── services/api.ts
 │   │   ├── data/mockData.ts
 │   │   └── types/index.ts
+│   ├── .env.example
 │   └── package.json
 ├── start.bat
 └── start.ps1
@@ -112,7 +121,8 @@ TaskOS/
 | `GET` | `/api/tasks/{task_id}` | Get a single task |
 | `PATCH` | `/api/tasks/{task_id}` | Update task fields or completion status |
 | `DELETE` | `/api/tasks/{task_id}` | Delete a task |
-| `POST` | `/api/flow/interpret` | Parse natural-language commands with Gemini |
+| `POST` | `/api/flow/voice` | Transcribe audio & extract structured tasks with Gemini |
+| `POST` | `/api/flow/interpret` | Parse natural-language text commands with Gemini |
 | `GET` | `/api/summary` | Aggregated dashboard metrics |
 | `GET` / `POST` / `PATCH` / `DELETE` | `/api/subjects` | Course/subject CRUD (legacy schema) |
 | `GET` / `POST` / `DELETE` | `/api/deadlines` | Milestone deadlines CRUD |
