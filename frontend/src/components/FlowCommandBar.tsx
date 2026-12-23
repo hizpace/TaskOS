@@ -17,6 +17,63 @@ interface ActionResult {
   engine?: 'gemini' | 'local';
 }
 
+interface PendingTaskDraft {
+  id: string;
+  title: string;
+  priority: Priority;
+  dueDate: string;
+  dueTime: string;
+  estimatedMinutes?: number | null;
+  type: string;
+}
+
+interface PendingOtherAction {
+  type: 'complete_task' | 'delete_task' | 'navigate';
+  taskId?: string;
+  taskTitle?: string;
+  targetView?: NavView;
+  summary: string;
+}
+
+interface PendingConfirmation {
+  transcript?: string;
+  message: string;
+  tasks: PendingTaskDraft[];
+  otherActions: PendingOtherAction[];
+  engine: 'gemini' | 'local';
+}
+
+function getPreferredAudioMime(): string {
+  if (typeof MediaRecorder === 'undefined') return '';
+  const candidates = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/mp4',
+    'audio/ogg;codecs=opus',
+    'audio/ogg',
+  ];
+  return candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const base64 = result.includes(',') ? result.split(',', 2)[1] : result;
+      resolve(base64);
+    };
+    reader.onerror = () => reject(new Error('Failed to read recorded audio.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function formatDuration(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 const MONTH_NAMES_MAP: Record<string, number> = {
   january: 1, jan: 1,
   february: 2, feb: 2,
@@ -42,24 +99,18 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [isListening, setIsListening] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const [lastResult, setLastResult] = useState<ActionResult | null>(null);
-  const [geminiKey, setGeminiKey] = useState<string>(() => localStorage.getItem('flow_gemini_api_key') || '');
-  const [showKeySettings, setShowKeySettings] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmation | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
-
-  // Save API key
-  const handleSaveApiKey = (key: string) => {
-    setGeminiKey(key);
-    if (key.trim()) {
-      localStorage.setItem('flow_gemini_api_key', key.trim());
-    } else {
-      localStorage.removeItem('flow_gemini_api_key');
-    }
-    setShowKeySettings(false);
-  };
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const cancelRecordingRef = useRef<boolean>(false);
 
   // Global Ctrl+K / Cmd+K shortcut to open
   useEffect(() => {
@@ -76,37 +127,33 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Focus input when modal opens
+  const stopMediaTracks = () => {
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setRecordingSeconds(0);
+  };
+
+  // Focus input when modal opens, clean up mic when closing
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 50);
       setLastResult(null);
     } else {
-      if (isListening && recognitionRef.current) {
+      cancelRecordingRef.current = true;
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         try {
-          recognitionRef.current.stop();
+          mediaRecorderRef.current.stop();
         } catch {
           // ignore
         }
-        setIsListening(false);
       }
-    }
-  }, [isOpen]);
-
-  // Speech Recognition setup (Web Speech API as seamless fallback/companion for Wispr Flow)
-  const toggleListening = () => {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setLastResult({
-        success: false,
-        message: 'Browser speech not available. Please dictate directly using your Wispr Flow desktop app!',
-      });
-      return;
-    }
-
-    if (isListening) {
+      stopMediaTracks();
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
@@ -115,6 +162,113 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
         }
       }
       setIsListening(false);
+      setPendingConfirm(null);
+    }
+  }, [isOpen]);
+
+  // Process recorded audio blob via backend Gemini 2.5 Flash voice endpoint
+  const processRecordedAudio = async (blob: Blob, mimeType: string) => {
+    if (blob.size < 200) {
+      setLastResult({
+        success: false,
+        message: 'Recording was too short. Hold/speak a bit longer and try again.',
+        engine: 'gemini',
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+    setLastResult(null);
+    setPendingConfirm(null);
+
+    try {
+      const audioBase64 = await blobToBase64(blob);
+      const res = await api.interpretFlowVoice(
+        audioBase64,
+        mimeType || blob.type || 'audio/webm',
+        tasks
+      );
+
+      if (!res || !res.actions || res.actions.length === 0) {
+        setLastResult({
+          success: false,
+          message: res?.transcript
+            ? `Heard: "${res.transcript}" — couldn't detect a task or action.`
+            : 'No task or action detected from the recording.',
+          engine: 'gemini',
+        });
+        return;
+      }
+
+      const taskDrafts: PendingTaskDraft[] = [];
+      const otherActions: PendingOtherAction[] = [];
+
+      res.actions.forEach((action, idx) => {
+        if (action.type === 'create_task' && action.task) {
+          taskDrafts.push({
+            id: `draft-${Date.now()}-${idx}`,
+            title: action.task.title || 'Untitled Task',
+            priority: (['high', 'medium', 'low'].includes(action.task.priority)
+              ? action.task.priority
+              : 'medium') as Priority,
+            dueDate: action.task.dueDate || '',
+            dueTime: action.task.dueTime || '',
+            estimatedMinutes: action.task.estimatedMinutes ?? null,
+            type: action.task.type || 'task',
+          });
+        } else if (
+          action.type === 'complete_task' ||
+          action.type === 'delete_task' ||
+          action.type === 'navigate'
+        ) {
+          otherActions.push({
+            type: action.type,
+            taskId: action.taskId,
+            taskTitle: action.taskTitle,
+            targetView: action.targetView,
+            summary: action.summary,
+          });
+        }
+      });
+
+      setPendingConfirm({
+        transcript: res.transcript || undefined,
+        message: res.message || 'Review extracted task details before saving.',
+        tasks: taskDrafts,
+        otherActions,
+        engine: 'gemini',
+      });
+    } catch (err: any) {
+      const errMsg = err?.message || 'Voice processing failed.';
+      const lowerErr = errMsg.toLowerCase();
+      const needsKey = lowerErr.includes('no gemini api key');
+      const isOffline = lowerErr.includes('failed to fetch') || lowerErr.includes('networkerror');
+      setLastResult({
+        success: false,
+        message: isOffline
+          ? "Backend server isn't running on port 8000. Run start.bat or start uvicorn."
+          : needsKey
+          ? 'Voice AI is not configured. Set GEMINI_API_KEY in backend/.env and restart the backend.'
+          : errMsg.includes('API Error')
+          ? 'Voice AI request failed. Check backend logs and GEMINI_API_KEY.'
+          : errMsg,
+        engine: 'gemini',
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // Fallback browser speech recognition if MediaRecorder isn't available
+  const startWebSpeechFallback = () => {
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setLastResult({
+        success: false,
+        message: 'Microphone recording is not supported in this browser.',
+      });
       return;
     }
 
@@ -137,20 +291,184 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
         setPrompt(transcript);
       };
 
-      recognition.onerror = (event: any) => {
-        console.warn('Speech recognition error:', event.error);
-        setIsListening(false);
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
+      recognition.onerror = () => setIsListening(false);
+      recognition.onend = () => setIsListening(false);
 
       recognitionRef.current = recognition;
       recognition.start();
-    } catch (err) {
-      console.error('Failed to start speech recognition:', err);
+    } catch {
       setIsListening(false);
+    }
+  };
+
+  const cancelVoiceRecording = () => {
+    cancelRecordingRef.current = true;
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {
+        // ignore
+      }
+    }
+    stopMediaTracks();
+    setIsListening(false);
+  };
+
+  // Primary voice toggle: MediaRecorder -> Gemini 2.5 Flash native audio input
+  const toggleListening = async () => {
+    if (isProcessing) return;
+
+    if (isListening) {
+      cancelRecordingRef.current = false;
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      } else if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
+      setIsListening(false);
+      return;
+    }
+
+    setLastResult(null);
+    setPendingConfirm(null);
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      startWebSpeechFallback();
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      const mimeType = getPreferredAudioMime();
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+
+      mediaRecorderRef.current = recorder;
+      audioChunksRef.current = [];
+      cancelRecordingRef.current = false;
+
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const wasCancelled = cancelRecordingRef.current;
+        const recordedMime = recorder.mimeType || mimeType || 'audio/webm';
+        const blob = new Blob(audioChunksRef.current, { type: recordedMime });
+        audioChunksRef.current = [];
+        stopMediaTracks();
+        setIsListening(false);
+
+        if (!wasCancelled) {
+          void processRecordedAudio(blob, recordedMime);
+        }
+      };
+
+      recorder.start();
+      setIsListening(true);
+      setRecordingSeconds(0);
+      timerRef.current = window.setInterval(() => {
+        setRecordingSeconds((prev) => prev + 1);
+      }, 1000);
+    } catch (err: any) {
+      stopMediaTracks();
+      setIsListening(false);
+      const denied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';
+      setLastResult({
+        success: false,
+        message: denied
+          ? 'Microphone permission denied. Allow mic access in your browser and try again.'
+          : 'Could not start microphone recording. Check your audio input device.',
+      });
+    }
+  };
+
+  // Update a field inside a pending voice-extracted draft task
+  const updatePendingTask = (id: string, patch: Partial<PendingTaskDraft>) => {
+    setPendingConfirm((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        tasks: prev.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+      };
+    });
+  };
+
+  const removePendingTask = (id: string) => {
+    setPendingConfirm((prev) => {
+      if (!prev) return prev;
+      const remaining = prev.tasks.filter((t) => t.id !== id);
+      if (remaining.length === 0 && prev.otherActions.length === 0) {
+        return null;
+      }
+      return { ...prev, tasks: remaining };
+    });
+  };
+
+  const handleConfirmPending = async () => {
+    if (!pendingConfirm) return;
+    setIsProcessing(true);
+
+    const now = new Date();
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    try {
+      let addedCount = 0;
+      for (const draft of pendingConfirm.tasks) {
+        if (!draft.title.trim()) continue;
+        await onAddTask({
+          title: draft.title.trim(),
+          priority: draft.priority,
+          dueDate: draft.dueDate.trim(),
+          dueTime: draft.dueTime.trim(),
+          isToday: draft.dueDate.trim() === localToday,
+          subjectId: 'general',
+          type: draft.type || 'task',
+          ...(draft.estimatedMinutes ? { estimatedMinutes: draft.estimatedMinutes } : {}),
+        });
+        addedCount++;
+      }
+
+      for (const act of pendingConfirm.otherActions) {
+        if (act.type === 'complete_task' && act.taskId) {
+          await onToggleTask(act.taskId);
+        } else if (act.type === 'delete_task' && act.taskId) {
+          await onDeleteTask(act.taskId);
+        } else if (act.type === 'navigate' && act.targetView) {
+          onNavigate(act.targetView);
+        }
+      }
+
+      const summaryParts: string[] = [];
+      if (addedCount > 0) summaryParts.push(`Added ${addedCount} task${addedCount === 1 ? '' : 's'}`);
+      if (pendingConfirm.otherActions.length > 0) {
+        summaryParts.push(`ran ${pendingConfirm.otherActions.length} action${pendingConfirm.otherActions.length === 1 ? '' : 's'}`);
+      }
+
+      setLastResult({
+        success: true,
+        message: summaryParts.length > 0 ? summaryParts.join(' · ') : 'Done.',
+        engine: pendingConfirm.engine,
+      });
+      setPendingConfirm(null);
+      setPrompt('');
+    } catch (err: any) {
+      setLastResult({
+        success: false,
+        message: err?.message || 'Failed to save task(s).',
+        engine: pendingConfirm.engine,
+      });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -529,7 +847,7 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
 
     // Try AI Engine via Backend First
     try {
-      const res = await api.interpretFlowPrompt(raw, tasks, geminiKey || undefined);
+      const res = await api.interpretFlowPrompt(raw, tasks);
       if (res && res.actions && res.actions.length > 0) {
         // Execute all actions emitted by the LLM
         for (const action of res.actions) {
@@ -600,16 +918,24 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
         onClick={() => setIsOpen(true)}
         role="button"
         tabIndex={0}
-        aria-label="Open Wispr Flow Command Palette"
+        aria-label="Open Voice Command Palette"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setIsOpen(true);
+          }
+        }}
       >
         <div className="flow-trigger-badge">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" x2="12" y1="19" y2="22" />
           </svg>
-          <span>FLOW</span>
+          <span>VOICE</span>
         </div>
         <span className="flow-trigger-placeholder">
-          Prompt with Wispr Flow...
+          Speak or type a task...
         </span>
         <span className="flow-trigger-shortcut">Ctrl K</span>
       </div>
@@ -617,33 +943,30 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
       {/* 2. Command Palette Modal */}
       {isOpen && (
         <div className="flow-modal-overlay" onClick={() => setIsOpen(false)}>
-          <div className="flow-modal-container" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="flow-modal-container"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Voice Command"
+          >
             {/* Header info */}
             <div className="flow-modal-header">
               <div className="flow-modal-title-row">
                 <div className="flow-badge-glow">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" x2="12" y1="19" y2="22" />
                   </svg>
-                  <span>WISPR FLOW PROMPT</span>
-                </div>
-                <div className="flow-engine-badge">
-                  {geminiKey ? (
-                    <span className="engine-badge--gemini" title="Connected to Gemini Flash LLM">
-                      ⚡ AI ACTIVE
-                    </span>
-                  ) : (
-                    <span className="engine-badge--local" title="Running instant local NLP parser">
-                      ⚙ LOCAL HYBRID
-                    </span>
-                  )}
+                  <span>VOICE COMMAND</span>
                 </div>
               </div>
               <button
                 type="button"
                 className="flow-modal-close"
                 onClick={() => setIsOpen(false)}
-                aria-label="Close prompt bar"
+                aria-label="Close voice command bar"
               >
                 ✕
               </button>
@@ -654,9 +977,12 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
               <button
                 type="button"
                 className={`flow-mic-btn ${isListening ? 'flow-mic-btn--active' : ''}`}
-                onClick={toggleListening}
+                onClick={() => {
+                  void toggleListening();
+                }}
                 disabled={isProcessing}
-                title={isListening ? 'Stop listening' : 'Start voice dictation (or speak via Wispr Flow)'}
+                title={isListening ? 'Stop recording & extract task' : 'Record voice explanation'}
+                aria-label={isListening ? 'Stop recording' : 'Start voice recording'}
               >
                 {isListening ? (
                   <div className="flow-soundwave">
@@ -674,29 +1000,52 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
                 )}
               </button>
 
-              <input
-                ref={inputRef}
-                type="text"
-                disabled={isProcessing}
-                className="flow-prompt-input"
-                placeholder={
-                  isProcessing
-                    ? 'Interpreting speech with AI engine...'
-                    : isListening
-                    ? 'Listening... Speak your prompt now...'
-                    : 'Dictate with Wispr Flow or type... (Press Enter to execute)'
-                }
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={handleKeyDown}
-              />
+              {isListening ? (
+                <div className="voice-recording-bar">
+                  <span className="voice-rec-dot" aria-hidden="true" />
+                  <span className="voice-rec-text">
+                    Listening... explain your task ({formatDuration(recordingSeconds)})
+                  </span>
+                  <button
+                    type="button"
+                    className="voice-cancel-btn"
+                    onClick={cancelVoiceRecording}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="voice-done-btn"
+                    onClick={() => {
+                      void toggleListening();
+                    }}
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <input
+                  ref={inputRef}
+                  type="text"
+                  disabled={isProcessing}
+                  className="flow-prompt-input"
+                  placeholder={
+                    isProcessing
+                      ? 'Transcribing & extracting task details...'
+                      : 'Click mic to explain a task, or type here...'
+                  }
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                />
+              )}
 
-              {prompt.length > 0 && (
+              {!isListening && (prompt.length > 0 || isProcessing) && (
                 <button
                   type="button"
                   className="flow-submit-btn"
                   onClick={executePrompt}
-                  disabled={isProcessing}
+                  disabled={isProcessing || prompt.length === 0}
                   aria-label="Execute prompt"
                 >
                   {isProcessing ? (
@@ -711,6 +1060,110 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
               )}
             </div>
 
+            {/* Voice Extracted Task Confirm Card */}
+            {pendingConfirm && (
+              <div className="voice-confirm-panel">
+                {pendingConfirm.transcript && (
+                  <div className="voice-transcript-box">
+                    <span className="voice-transcript-label">HEARD</span>
+                    <span className="voice-transcript-text">"{pendingConfirm.transcript}"</span>
+                  </div>
+                )}
+
+                {pendingConfirm.tasks.map((draft) => (
+                  <div key={draft.id} className="voice-draft-card">
+                    <div className="voice-draft-top">
+                      <input
+                        type="text"
+                        className="voice-draft-title-input"
+                        value={draft.title}
+                        onChange={(e) => updatePendingTask(draft.id, { title: e.target.value })}
+                        placeholder="Task title"
+                        aria-label="Extracted task title"
+                      />
+                      <button
+                        type="button"
+                        className="voice-draft-remove"
+                        onClick={() => removePendingTask(draft.id)}
+                        aria-label="Remove extracted task"
+                        title="Remove"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="voice-draft-fields">
+                      <select
+                        className="voice-draft-field"
+                        value={draft.priority}
+                        onChange={(e) => updatePendingTask(draft.id, { priority: e.target.value as Priority })}
+                        aria-label="Extracted task priority"
+                      >
+                        <option value="high">high priority</option>
+                        <option value="medium">medium priority</option>
+                        <option value="low">low priority</option>
+                      </select>
+
+                      <input
+                        type="date"
+                        className="voice-draft-field"
+                        value={draft.dueDate}
+                        onChange={(e) => updatePendingTask(draft.id, { dueDate: e.target.value })}
+                        aria-label="Extracted due date"
+                      />
+
+                      <input
+                        type="text"
+                        className="voice-draft-field voice-draft-field--time"
+                        value={draft.dueTime}
+                        onChange={(e) => updatePendingTask(draft.id, { dueTime: e.target.value })}
+                        placeholder="Time (e.g. 5:00 PM)"
+                        aria-label="Extracted due time"
+                      />
+
+                      {draft.estimatedMinutes && (
+                        <span className="voice-draft-chip">~{draft.estimatedMinutes}m</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+                {pendingConfirm.otherActions.map((act, idx) => (
+                  <div key={idx} className="voice-other-action">
+                    <span className="voice-other-tag">{act.type.replace('_', ' ').toUpperCase()}</span>
+                    <span>{act.summary}</span>
+                  </div>
+                ))}
+
+                <div className="voice-confirm-actions">
+                  <button
+                    type="button"
+                    className="flow-key-cancel-btn"
+                    onClick={() => setPendingConfirm(null)}
+                    disabled={isProcessing}
+                  >
+                    Discard
+                  </button>
+                  <button
+                    type="button"
+                    className="flow-key-save-btn"
+                    onClick={() => {
+                      void handleConfirmPending();
+                    }}
+                    disabled={isProcessing}
+                  >
+                    {isProcessing
+                      ? 'Saving...'
+                      : pendingConfirm.tasks.length > 1
+                      ? `Save ${pendingConfirm.tasks.length} Tasks`
+                      : pendingConfirm.tasks.length === 1
+                      ? 'Save Task'
+                      : 'Run Actions'}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Action Feedback Result */}
             {lastResult && (
               <div
@@ -724,75 +1177,38 @@ export const FlowCommandBar: React.FC<FlowCommandBarProps> = ({
               </div>
             )}
 
-            {/* Quick Prompt Suggestion Chips */}
-            <div className="flow-suggestions-section">
-              <span className="flow-suggestions-label">TRY SPEAKING OR CLICKING:</span>
-              <div className="flow-suggestions-list">
-                {[
-                  'Assignment due 4th of November 2026',
-                  'High priority task Review Architecture due tomorrow at 5pm',
-                  'Finish slide deck urgent by Friday 11:59 pm',
-                  'Complete task Solve DS',
-                  'Go to Activity',
-                ].map((sample, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    className="flow-suggestion-chip"
-                    onClick={() => {
-                      setPrompt(sample);
-                      inputRef.current?.focus();
-                    }}
-                  >
-                    "{sample}"
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Optional Gemini API Key Drawer */}
-            {showKeySettings && (
-              <div className="flow-key-drawer">
-                <span className="flow-key-label">Google Gemini API Key (Optional for AI Engine):</span>
-                <div className="flow-key-input-row">
-                  <input
-                    type="password"
-                    defaultValue={geminiKey}
-                    placeholder="AIzaSy..."
-                    className="flow-key-input"
-                    id="gemini-key-input"
-                  />
-                  <button
-                    type="button"
-                    className="flow-key-save-btn"
-                    onClick={() => {
-                      const input = document.getElementById('gemini-key-input') as HTMLInputElement;
-                      handleSaveApiKey(input?.value || '');
-                    }}
-                  >
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    className="flow-key-cancel-btn"
-                    onClick={() => setShowKeySettings(false)}
-                  >
-                    Cancel
-                  </button>
+            {/* Quick Prompt Suggestion Chips (hidden while confirming a voice draft) */}
+            {!pendingConfirm && (
+              <div className="flow-suggestions-section">
+                <span className="flow-suggestions-label">TRY SAYING OR CLICKING:</span>
+                <div className="flow-suggestions-list">
+                  {[
+                    'I need to finish the API docs before Friday at 5pm, pretty urgent, takes about two hours',
+                    'High priority task Review Architecture due tomorrow at 5pm',
+                    'Finish slide deck urgent by Friday 11:59 pm',
+                    'Complete task Review Architecture',
+                    'Go to Activity',
+                  ].map((sample, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      className="flow-suggestion-chip"
+                      onClick={() => {
+                        setPrompt(sample);
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      "{sample}"
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* Footer tips & Engine Selector */}
+            {/* Footer tips */}
             <div className="flow-modal-footer">
-              <span>Tip: Speak with <strong>Wispr Flow</strong> into the prompt bar.</span>
-              <button
-                type="button"
-                className="flow-engine-toggle-btn"
-                onClick={() => setShowKeySettings(!showKeySettings)}
-              >
-                {geminiKey ? '⚙ Key Configured' : '⚡ Connect Gemini Key'}
-              </button>
+              <span>Click the mic to record · Review before saving</span>
+              <span className="flow-footer-esc">Esc to close</span>
             </div>
           </div>
         </div>

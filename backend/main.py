@@ -14,9 +14,10 @@ from typing import Any, Dict, List, Optional
 import uuid
 from datetime import datetime
 import httpx
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -163,8 +164,8 @@ class SubjectBase(BaseModel):
     id: str = Field(..., min_length=1, examples=["cs301"])
     code: str = Field(..., min_length=1, examples=["CS 301"])
     name: str = Field(..., min_length=1, examples=["Operating Systems & Kernels"])
-    instructor: str = Field(..., min_length=1, examples=["Dr. Aris Thorne"])
-    credits: int = Field(..., ge=1, le=10, examples=[4])
+    instructor: Optional[str] = Field(default="", examples=["Dr. Aris Thorne"])
+    credits: Optional[int] = Field(default=0, ge=0, le=10, examples=[4])
     color: str = Field(..., examples=["#8b5cf6"])
     room: Optional[str] = Field(default=None, examples=["Hall B-104"])
     semesterProgress: Optional[int] = Field(default=65, ge=0, le=100)
@@ -233,11 +234,21 @@ class FlowInterpretRequest(BaseModel):
     apiKey: Optional[str] = None
 
 
+class FlowVoiceRequest(BaseModel):
+    audioBase64: str = Field(..., min_length=1, description="Base64-encoded audio data")
+    mimeType: str = Field(default="audio/webm", description="MIME type of recorded audio")
+    today: Optional[str] = None
+    tasks: Optional[List[FlowTaskContext]] = []
+    apiKey: Optional[str] = None
+
+
 class FlowActionTask(BaseModel):
     title: str
     priority: str = "medium"
     dueDate: Optional[str] = ""
     dueTime: Optional[str] = ""
+    estimatedMinutes: Optional[int] = None
+    type: Optional[str] = "task"
 
 
 class FlowAction(BaseModel):
@@ -252,7 +263,8 @@ class FlowAction(BaseModel):
 class FlowInterpretResponse(BaseModel):
     actions: List[FlowAction] = []
     message: str
-    engine: str = "gemini-1.5-flash"
+    engine: str = "gemini-3.5-flash-lite"
+    transcript: Optional[str] = None
 
 
 # ------------------------------------------------------------------------------
@@ -467,10 +479,132 @@ def get_summary():
     return database.get_summary_stats()
 
 
-# --- Wispr Flow AI Engine Endpoint ---
-@app.post("/api/flow/interpret", response_model=FlowInterpretResponse, tags=["Flow AI"], summary="Interpret speech prompt with Gemini AI")
+# --- Voice & Natural Language AI Engine (Gemini Flash with automatic fallback) ---
+GEMINI_FLOW_MODEL = "gemini-3.5-flash-lite"
+GEMINI_FLOW_FALLBACK_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-flash-latest",
+]
+
+
+def _build_flow_system_prompt(today_str: str, weekday_str: str, tasks: List[FlowTaskContext]) -> str:
+    tasks_context = [
+        {
+            "id": t.id,
+            "title": t.title,
+            "completed": t.completed,
+            "priority": t.priority,
+            "dueDate": t.dueDate,
+        }
+        for t in tasks
+    ]
+
+    return f"""You are the voice-to-task engine for TaskOS.
+The user is speaking or typing a natural explanation of tasks they want to create, complete, delete, or navigate to.
+Handle casual speech, filler words ("um", "uh", "like"), and mid-sentence self-corrections (e.g. "Thursday... actually Friday at 4pm" -> Friday at 4:00 PM).
+
+Current Date: {today_str} ({weekday_str}).
+Existing Tasks in TaskOS:
+{json.dumps(tasks_context, indent=2)}
+
+ACTIONS:
+1. "create_task": User wants to add a task.
+   - title: Clean, concise task title without dates/times/priority filler.
+   - priority: "high", "medium", or "low" (default "medium" if unmentioned).
+   - dueDate: "YYYY-MM-DD" if any date/day is mentioned, otherwise "".
+   - dueTime: e.g. "5:00 PM" if a time is mentioned, otherwise "".
+   - estimatedMinutes: integer minutes if a duration is mentioned (e.g. "2 hours" -> 120, "30 mins" -> 30), otherwise null.
+   - type: one of "task", "assignment", "lab", "reading", "revision", "exam", "project" (default "task").
+2. "complete_task": User finished, completed, checked off, or did a task. Match closest taskId from existing tasks.
+3. "delete_task": User wants to remove/delete a task. Match taskId from existing tasks.
+4. "navigate": User wants to switch view: targetView must be one of "dashboard", "tasks", or "calendar" (Activity).
+
+MULTI-COMMANDS: If the user mentions multiple tasks or actions in one recording, return ALL of them in the actions array.
+
+CRITICAL: Output ONLY valid JSON matching this schema:
+{{
+  "transcript": "Accurate clean transcript of what the user said",
+  "actions": [
+    {{
+      "type": "create_task" | "complete_task" | "delete_task" | "navigate",
+      "task": {{
+        "title": "Clean Task Title",
+        "priority": "high" | "medium" | "low",
+        "dueDate": "YYYY-MM-DD",
+        "dueTime": "5:00 PM",
+        "estimatedMinutes": 60,
+        "type": "task"
+      }},
+      "taskId": "task-id-if-completing-or-deleting",
+      "taskTitle": "task-title-if-completing-or-deleting",
+      "targetView": "dashboard" | "tasks" | "calendar",
+      "summary": "Brief 1-line confirmation"
+    }}
+  ],
+  "message": "Brief confirmation message"
+}}"""
+
+
+async def _call_gemini_flow(api_key: str, parts: List[Dict[str, Any]], timeout_sec: float = 25.0) -> FlowInterpretResponse:
+    payload = {
+        "contents": [{"parts": parts}],
+        "generationConfig": {
+            "temperature": 0.1,
+            "responseMimeType": "application/json",
+        },
+    }
+
+    last_error = "Gemini API unavailable."
+    async with httpx.AsyncClient(timeout=timeout_sec) as client:
+        for model_name in GEMINI_FLOW_FALLBACK_MODELS:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            try:
+                resp = await client.post(url, json=payload)
+                if resp.status_code in (404, 429, 500, 503):
+                    last_error = f"{model_name} returned {resp.status_code}: {resp.text}"
+                    continue
+                if resp.status_code != 200:
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail=f"Gemini API returned status {resp.status_code}: {resp.text}",
+                    )
+
+                data = resp.json()
+                candidates = data.get("candidates") or []
+                if not candidates:
+                    last_error = f"{model_name} returned no candidates."
+                    continue
+
+                raw_text = candidates[0]["content"]["parts"][0]["text"]
+                parsed = json.loads(raw_text)
+
+                actions = parsed.get("actions", [])
+                message = parsed.get("message", "Processed successfully.")
+                transcript = parsed.get("transcript")
+
+                return FlowInterpretResponse(
+                    actions=actions,
+                    message=message,
+                    engine=model_name,
+                    transcript=transcript,
+                )
+            except HTTPException:
+                raise
+            except Exception as e:
+                last_error = f"Failed to parse {model_name} response: {str(e)}"
+                continue
+
+    raise HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail=last_error,
+    )
+
+
+@app.post("/api/flow/interpret", response_model=FlowInterpretResponse, tags=["Flow AI"], summary="Interpret text prompt with Gemini AI")
 async def interpret_flow_prompt(req: FlowInterpretRequest):
-    """Interprets arbitrary natural language speech using Gemini 1.5 Flash structured tool calling."""
+    """Interprets natural language text commands using Gemini 2.5 Flash."""
     api_key = req.apiKey or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not api_key:
         raise HTTPException(
@@ -480,101 +614,53 @@ async def interpret_flow_prompt(req: FlowInterpretRequest):
 
     today_str = req.today or datetime.now().strftime("%Y-%m-%d")
     weekday_str = datetime.now().strftime("%A")
+    system_prompt = _build_flow_system_prompt(today_str, weekday_str, req.tasks or [])
 
-    tasks_context = [
-        {
-            "id": t.id,
-            "title": t.title,
-            "completed": t.completed,
-            "priority": t.priority,
-            "dueDate": t.dueDate,
-        }
-        for t in (req.tasks or [])
+    parts = [
+        {"text": f'{system_prompt}\n\nUser Command: "{req.prompt}"'}
     ]
+    return await _call_gemini_flow(api_key, parts, timeout_sec=15.0)
 
-    system_prompt = f"""You are the voice command engine for TaskOS (SemOS).
-The user is speaking natural language commands via Wispr Flow.
-Your job is to parse their speech and output a valid JSON response containing actions to execute.
 
-Current Date: {today_str} ({weekday_str}).
-Existing Tasks in TaskOS:
-{json.dumps(tasks_context, indent=2)}
+@app.post("/api/flow/voice", response_model=FlowInterpretResponse, tags=["Flow AI"], summary="Transcribe voice audio & extract tasks with Gemini 2.5 Flash")
+async def interpret_flow_voice(req: FlowVoiceRequest):
+    """Accepts base64-encoded audio from browser MediaRecorder and extracts structured tasks in one Gemini 2.5 Flash call."""
+    api_key = req.apiKey or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No Gemini API key configured. Add your key in the command bar settings (or backend/.env) to enable voice-to-task.",
+        )
 
-ACTIONS:
-1. "create_task": User wants to add a task.
-   - title: Clean, concise task title without dates/times/priority keywords.
-   - priority: "high", "medium", or "low" (if not specified, default to "medium").
-   - dueDate: "YYYY-MM-DD" if a date was mentioned, otherwise "".
-   - dueTime: e.g. "5:00 PM" if a time was mentioned, otherwise "".
-2. "complete_task": User finished, completed, checked off, or did a task. Match to the closest taskId from existing tasks.
-3. "delete_task": User wants to remove/delete a task. Match to taskId from existing tasks.
-4. "navigate": User wants to go to a view: targetView must be one of "dashboard", "tasks", or "calendar" (which is Activity).
+    audio_b64 = req.audioBase64.strip()
+    if "," in audio_b64 and audio_b64.startswith("data:"):
+        audio_b64 = audio_b64.split(",", 1)[1]
 
-MULTI-COMMANDS: If the user says multiple commands in one phrase (e.g. "finish Gym and add math lab for tomorrow"), return ALL actions in the actions array.
+    if len(audio_b64) < 100:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Audio recording was too short or empty. Please try speaking again.",
+        )
 
-CRITICAL: Output ONLY valid JSON matching this schema:
-{{
-  "actions": [
-    {{
-      "type": "create_task" | "complete_task" | "delete_task" | "navigate",
-      "task": {{
-        "title": "Clean Task Title",
-        "priority": "high" | "medium" | "low",
-        "dueDate": "YYYY-MM-DD",
-        "dueTime": "5:00 PM"
-      }},
-      "taskId": "task-id-if-completing-or-deleting",
-      "taskTitle": "task-title-if-completing-or-deleting",
-      "targetView": "dashboard" | "tasks" | "calendar",
-      "summary": "Brief 1-line confirmation"
-    }}
-  ],
-  "message": "Friendly confirmation message"
-}}"""
+    # Strip codec params (e.g. "audio/webm;codecs=opus" -> "audio/webm")
+    clean_mime = (req.mimeType or "audio/webm").split(";", 1)[0].strip().lower()
+    if not clean_mime.startswith("audio/"):
+        clean_mime = "audio/webm"
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
-    payload = {
-        "contents": [
-            {
-                "parts": [
-                    {"text": f"{system_prompt}\n\nUser Speech: \"{req.prompt}\""}
-                ]
+    today_str = req.today or datetime.now().strftime("%Y-%m-%d")
+    weekday_str = datetime.now().strftime("%A")
+    system_prompt = _build_flow_system_prompt(today_str, weekday_str, req.tasks or [])
+
+    parts = [
+        {"text": f"{system_prompt}\n\nListen to the attached audio and extract the user's transcript and actions as JSON."},
+        {
+            "inline_data": {
+                "mime_type": clean_mime,
+                "data": audio_b64,
             }
-        ],
-        "generationConfig": {
-            "temperature": 0.1,
-            "responseMimeType": "application/json"
-        }
-    }
-
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        try:
-            resp = await client.post(url, json=payload)
-            if resp.status_code != 200:
-                raise HTTPException(
-                    status_code=status.HTTP_502_BAD_GATEWAY,
-                    detail=f"Gemini API returned status {resp.status_code}: {resp.text}"
-                )
-
-            data = resp.json()
-            raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
-            parsed = json.loads(raw_text)
-
-            actions = parsed.get("actions", [])
-            message = parsed.get("message", "Processed speech command successfully.")
-
-            return FlowInterpretResponse(
-                actions=actions,
-                message=message,
-                engine="gemini-1.5-flash"
-            )
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Failed to parse LLM response: {str(e)}"
-            )
+        },
+    ]
+    return await _call_gemini_flow(api_key, parts, timeout_sec=30.0)
 
 
 # ------------------------------------------------------------------------------

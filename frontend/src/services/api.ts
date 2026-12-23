@@ -157,12 +157,11 @@ export const api = {
   },
 
   /**
-   * Interpret natural language speech prompt with backend LLM (Gemini)
+   * Interpret natural language text prompt with backend LLM (Gemini 2.5 Flash)
    */
   async interpretFlowPrompt(
     prompt: string,
-    tasks: Task[],
-    apiKey?: string
+    tasks: Task[]
   ): Promise<{
     actions: Array<{
       type: 'create_task' | 'complete_task' | 'delete_task' | 'navigate';
@@ -171,6 +170,8 @@ export const api = {
         priority: 'high' | 'medium' | 'low';
         dueDate?: string;
         dueTime?: string;
+        estimatedMinutes?: number | null;
+        type?: string;
       };
       taskId?: string;
       taskTitle?: string;
@@ -179,6 +180,7 @@ export const api = {
     }>;
     message: string;
     engine: string;
+    transcript?: string;
   }> {
     const today = new Date().toISOString().split('T')[0];
     const taskContext = tasks.map((t) => ({
@@ -195,7 +197,54 @@ export const api = {
         prompt,
         today,
         tasks: taskContext,
-        apiKey: apiKey || undefined,
+      }),
+    });
+  },
+
+  /**
+   * Send recorded voice audio (base64) to Gemini 2.5 Flash for transcription + task extraction
+   */
+  async interpretFlowVoice(
+    audioBase64: string,
+    mimeType: string,
+    tasks: Task[]
+  ): Promise<{
+    actions: Array<{
+      type: 'create_task' | 'complete_task' | 'delete_task' | 'navigate';
+      task?: {
+        title: string;
+        priority: 'high' | 'medium' | 'low';
+        dueDate?: string;
+        dueTime?: string;
+        estimatedMinutes?: number | null;
+        type?: string;
+      };
+      taskId?: string;
+      taskTitle?: string;
+      targetView?: 'dashboard' | 'tasks' | 'calendar';
+      summary: string;
+    }>;
+    message: string;
+    engine: string;
+    transcript?: string;
+  }> {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const taskContext = tasks.map((t) => ({
+      id: t.id,
+      title: t.title,
+      completed: t.completed,
+      priority: t.priority,
+      dueDate: t.dueDate || '',
+    }));
+
+    return request('/api/flow/voice', {
+      method: 'POST',
+      body: JSON.stringify({
+        audioBase64,
+        mimeType,
+        today,
+        tasks: taskContext,
       }),
     });
   },
